@@ -1,0 +1,21 @@
+{
+  "ruleVersion": "finite-ports-2",
+  "side": 256,
+  "stepWorldMilliseconds": 337500,
+  "stepTargetMilliseconds": 11250,
+  "lightPeriodSteps": 256,
+  "fieldVisitPeriodSteps": 16,
+  "maximumSymbolsPerSite": 16,
+  "initialPowerPerSite": 192,
+  "initialBoundSymbols": 0,
+  "initialConnections": 0,
+  "initialPrograms": 0,
+  "initialLearnedParameters": 0,
+  "materialBoundary": "closed",
+  "energyBoundary": "absorbed sunlight in, spent heat out",
+  "neighborRule": "four orthogonal, finite non-wrapping edges",
+  "randomStream": "addressed SplitMix64 finalizer, seed / step / site / lane",
+  "intervention": "none",
+  "autoRestartWorld": false,
+  "classifier": "chain-1"
+}

@@ -1,6 +1,30 @@
 //! Classifier revision is independent of the dynamics version. Only completed
 //! transactions are visible here. Neither evidence nor status is state input.
 use super::*;
+/// A record of contact at sample time, never an input to future dynamics.
+/// Obstructions and out-of-bounds probes consume charge but give no value.
+#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
+pub struct Ray {
+    pub cell: usize,
+    pub signal: u8,
+    pub trail: u8,
+    pub loose: u8,
+    pub charge: u16,
+    pub value: u16,
+    pub occupied: bool,
+}
+#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
+pub struct Reading {
+    pub tick: u64,
+    pub id: u64,
+    pub start: usize,
+    pub facing: u8,
+    pub range: u8,
+    pub cost: u8,
+    pub stop: u8,
+    pub cells: [Option<Ray>; 4],
+    pub value: u8,
+}
 pub const CLASSIFIER: &str = "chain-1";
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub struct Mark {
@@ -76,6 +100,8 @@ pub struct Detector {
     pub inherited: u64,
     pub gaps: u64,
     pub records: Vec<Witness>,
+    #[serde(skip)]
+    pub recent: Vec<Witness>,
     pending: BTreeMap<u64, Vec<Mark>>,
     parent: BTreeMap<u64, CopyRecord>,
 }
@@ -86,6 +112,7 @@ impl Detector {
             "out of order or duplicate observation"
         );
         self.tick = c.tick;
+        self.recent.clear();
         for change in &run.changes {
             match *change {
                 Change::Write(m) if m.source == 0 => {
@@ -126,6 +153,11 @@ impl Detector {
                                 a.original != a.written
                                     && b.original == a.written
                                     && b.written == a.written
+                            });
+                            self.recent.push(Witness {
+                                first: first.clone(),
+                                second: rec.clone(),
+                                inherited_change: inherited,
                             });
                             self.chains += 1;
                             self.inherited += inherited as u64;

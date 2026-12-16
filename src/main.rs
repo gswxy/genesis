@@ -1,4 +1,4 @@
-//! Commands here only create evidence inside a fresh or empty output directory.
+//! CLI for offline verification and single-owner publication.
 use anyhow::{bail, ensure, Result};
 use genesis_lattice::{
     evidence::{Detector, CLASSIFIER},
@@ -11,13 +11,25 @@ use std::{
     path::{Path, PathBuf},
     time::Instant,
 };
+mod api;
+mod archive;
+mod beacon;
 mod bench;
+mod chain;
+mod cli;
 mod controls;
+mod manifest;
+mod runtime;
+mod service;
+mod view;
 fn main() -> Result<()> {
     let mut a = std::env::args().skip(1);
     let cmd = a.next().unwrap_or_default();
-    if cmd == "challenge" {
-        return controls::check(a.collect());
+    if cmd == "challenge" || cmd == "verify-variation" {
+        return controls::check(a.collect(), cmd == "verify-variation");
+    }
+    if !matches!(cmd.as_str(), "controlled" | "unseeded" | "bench") {
+        return cli::command(&cmd, a.collect());
     }
     let root = PathBuf::from(
         a.next()

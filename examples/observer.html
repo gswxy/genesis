@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>GENESIS · Material atlas</title>
+<style>
+:root{--ink:#f0eee4;--quiet:#a3b2aa;--jade:#a7ddc4;--rule:#39433f;--base:#0e1717}
+@media(prefers-color-scheme:light){:root{--ink:#0e2422;--quiet:#50645b;--jade:#2b6c56;--base:#f7f5ee;--rule:#bdc7c1}}
+*{box-sizing:border-box}
+body{background:var(--base);color:var(--ink);margin:0 auto;padding:4vh max(6vw,18px);max-width:1300px;font:16px/1.5 system-ui,sans-serif}
+header,footer,nav{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 24px}
+header,footer{border-block-end:1px solid var(--rule);padding-block-end:20px}
+strong,h1,h2{font-family:Georgia,serif;font-weight:400}
+strong{letter-spacing:.24em;font-size:20px}
+a,button{font:inherit;color:var(--jade);text-decoration-thickness:1px;text-underline-offset:5px}
+button{border:0;padding:.52em 0;background:none;cursor:pointer}
+button[aria-pressed=true]{color:var(--ink);text-decoration:underline;text-underline-offset:7px}
+section{display:grid;grid-template-columns:1.4fr 1fr;gap:7vw;align-items:center;margin:6vh 0}
+h1{font-size:clamp(40px,5vw,82px);line-height:1.05;margin:12px 0}
+h2{font-size:28px}
+p,small,dt,output{color:var(--quiet)}
+canvas{display:block;width:100%;height:auto;image-rendering:pixelated;cursor:crosshair;background:var(--rule);outline-offset:4px}
+dl{font-variant-numeric:tabular-nums}
+dl div{display:flex;justify-content:space-between;gap:6px;border-bottom:1px solid var(--rule);padding:10px 0}
+dd{margin:0}
+code,output{overflow-wrap:anywhere;display:block;font-size:.85em}
+footer{border-block:1px solid var(--rule);padding:20px 0;font-size:.92em}
+aside{margin:3em 0}
+li{padding:.45em 0;overflow-wrap:anywhere}
+@media(max-width:750px){section{display:flex;flex-direction:column;align-items:stretch;gap:25px;margin:24px 0}nav{font-size:14px;gap:13px}h1{font-size:39px}strong{font-size:17px}}
+</style>
+</head>
+<body>
+<header><strong>GENESIS · 衍生</strong><small id="status" role="status">Connecting…</small></header>
+<main>
+<section>
+<div>
+<canvas width="256" height="256" aria-label="Finite lattice. Use the arrow keys or select a cell for an exact sample." tabindex="0"></canvas>
+<nav aria-label="Layers"><button data-view="height" aria-pressed="true">Relief</button><button data-view="free">Free matter</button><button data-view="power">Energy</button><button data-view="structures">Structures</button></nav>
+<output id="sample" aria-live="polite">Select a cell to read the local inventory.</output>
+</div>
+<div>
+<small id="mode">READ ONLY</small>
+<h1>Material atlas</h1>
+<p>A finite digital world. Each pixel is one site. The lattice ends at the four edges. A structure is an occupied site. Natural life has not been verified.</p>
+<dl id="facts"></dl>
+<small>Last committed state · SHA-256</small>
+<code id="hash">—</code>
+</div>
+</section>
+<footer>
+<a href="/api/genesis/world">World JSON</a>
+<a href="/api/genesis/origin/SHA256SUMS">Checksums</a>
+<a href="/api/genesis/data.csv">Series CSV</a>
+<a href="/api/genesis/chain.ndjson">History NDJSON</a>
+<a href="/api/genesis/snapshots">Checkpoints</a>
+<a href="https://github.com/gswxy/genesis">Source</a>
+</footer>
+<aside><h2>Recent observations</h2><ol id="log"></ol></aside>
+</main>
+<script>
+"use strict";
+const node=s=>document.querySelector(s), canvas=node("canvas"), ctx=canvas.getContext("2d");
+let view="height", frame, field, selected=-1, historyStep=-1, last=0;
+async function get(name){
+ const res=await fetch("/api/genesis/"+name,{cache:"no-store",credentials:"omit",signal:AbortSignal.timeout(8000)});
+ if(!res.ok)throw Error("Observation unavailable");
+ return res.status===204?null:res.json();
+}
+function draw(){
+ if(!field||!frame)return;
+ const n=field.side,image=ctx.createImageData(n,n),pixels=image.data;
+ for(let i=0;i<n*n;i++){
+  const h=field.height[i]/255;
+  const f=Math.min(1,field.free[i]/24);
+  const value=view==="power"?field.power[i]/255:view==="free"?f:view==="structures"?h*.22:h;
+  const slope=view==="height"?Math.min(24,Math.max(-24,(field.height[i]-field.height[Math.max(0,i-n)])*.38)):0;
+  pixels.set([9+193*value**2+slope,28+184*value+slope,34+128*value+slope,255],4*i);
+ }
+ if(view==="structures")for(const [,i,,,phase] of frame.points)
+   pixels.set(phase===2?[120,134,177,255]:phase===1?[148,168,150,255]:[220,234,196,255],4*i);
+ if(selected>=0)pixels.set([253,177,94,255],4*selected);
+ ctx.putImageData(image,0,0);
+}
+async function select(i){
+ if(!field)return;
+ selected=i;draw();
+ try{
+  const patch=await get("patch/"+i);
+  if(selected!==i)return;
+  const c=patch.cells.find(v=>v.index===i),m=c.matter;
+  node("#sample").textContent="Step "+patch.tick+" · ("+(i%patch.side)+", "+Math.floor(i/patch.side)+") · free "+m.loose+" · mobile "+m.fluid+" · energy "+m.power+" · light "+c.light+(c.page?" · #"+c.page.id+" ["+c.page.sequence.join(" ")+"]":" · unoccupied");
+ }catch{node("#sample").textContent="Sample unavailable"}
+}
+canvas.addEventListener("click",e=>{
+ if(!field)return;
+ const r=canvas.getBoundingClientRect(),s=field.side;
+ select(Math.floor((e.clientY-r.top)*s/r.height)*s+Math.floor((e.clientX-r.left)*s/r.width));
+});
+canvas.addEventListener("keydown",e=>{
+ if(!field)return;
+ const s=field.side,i=Math.max(selected,0),x=i%s,y=Math.floor(i/s);
+ const move={ArrowLeft:x>0?-1:0,ArrowRight:x<s-1?1:0,ArrowUp:y>0?-s:0,ArrowDown:y<s-1?s:0}[e.key];
+ if(move!==undefined){e.preventDefault();select(i+move)}
+});
+for(const b of document.querySelectorAll("button"))b.addEventListener("click",()=>{
+ view=b.dataset.view;
+ document.querySelectorAll("button").forEach(k=>k.setAttribute("aria-pressed",String(k===b)));draw();
+});
+function show(){
+ const f=frame;
+ node("#mode").textContent=f.public?"PUBLIC EXPERIMENT":"INDEPENDENT LOCAL WORLD";
+ node("#hash").textContent=f.stateHash;
+ const rows=[
+ ["Step",f.tick],["World days",(f.simSeconds/86400).toFixed(3)],
+ ["Existing structures",f.structures],["Dormant",f.census.dormant],
+ ["Matter residual",f.residual[0]],["Energy residual",f.residual[1]],
+ ["Candidate chains",f.chains],["Field sampled at step",field.tick]
+ ];
+ node("#facts").replaceChildren(...rows.map(([label,value])=>{
+ const line=document.createElement("div"),title=document.createElement("dt"),data=document.createElement("dd");
+ title.textContent=label;data.textContent=value.toLocaleString("en");line.append(title,data);return line;
+ }));
+ draw();
+}
+async function update(){
+ try{
+  const [f,m]=await Promise.all([get(frame?"frame?since="+frame.tick:"frame"),get(field?"terrain?since="+field.tick:"terrain")]);
+  if(f)frame=f;
+  if(m)field=m;
+  if(f||m)show();
+  const stale=Date.now()-frame.updatedMs>Math.max(60000,frame.stepMs*8);
+  node("#status").textContent=(stale?"Stale · ":"Updated · ")+new Date(frame.updatedMs).toLocaleString();
+  if(frame.chainStep!==historyStep){
+   const rows=await get("events");
+   node("#log").replaceChildren(...rows.slice(0,10).map(r=>{
+     const el=document.createElement("li");
+     el.textContent="Step "+r.tick+" · "+r.kind.replaceAll("_"," ")+" · "+r.status+(r.id?" · #"+r.id:"");
+     return el;
+   }));
+   historyStep=frame.chainStep;
+  }
+  last=frame.updatedMs;
+ }catch{node("#status").textContent=last?"Offline · last update "+new Date(last).toLocaleString():"No observation available"}
+ setTimeout(update,document.hidden?30000:Math.min(6000,Math.max(frame?.stepMs||2000,1000)));
+}
+update();
+</script>
+</body>
+</html>

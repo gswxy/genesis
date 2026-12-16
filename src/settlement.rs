@@ -81,6 +81,9 @@ impl Core {
             ..Run::default()
         };
         for order in plans {
+            if let Some(v) = order.reading {
+                run.readings.push(v)
+            }
             let p = order.at;
             undo.mark(self, p);
             let a = self.pages.get_mut(&p).unwrap();
@@ -194,6 +197,7 @@ impl Core {
             self.unlink(link.target, run)
         }
         let a = self.pages.remove(&at).unwrap();
+        run.retired.push((at, a));
         let cell = &mut self.cells[at];
         let mass = a.len as u32 + a.cargo as u32;
         cell.waste += mass;

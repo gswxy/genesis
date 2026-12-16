@@ -57,9 +57,12 @@ pub(super) struct Plan {
     pub intake: u16,
     pub order: Option<Request>,
     pub decoded: Option<u8>,
+    pub reading: Option<evidence::Reading>,
 }
 #[derive(Default)]
 pub struct Run {
+    pub retired: Vec<(usize, Page)>,
+    pub readings: Vec<evidence::Reading>,
     pub changes: Vec<evidence::Change>,
     pub issued: usize,
     pub spent: u64,
@@ -86,6 +89,7 @@ impl Core {
         let mut heat = 0u16;
         let mut task = None;
         let mut decoded = None;
+        let mut reading = None;
         // Surface contact is driven by aperture geometry and stored power.
         let aperture = 3 + b.has(7) as u16 * 2 + b.has(11) as u16;
         let intake = (128 - b.power).min(aperture).min(field.power);
@@ -152,33 +156,59 @@ impl Core {
                         range += 1
                     }
                     if b.power > 0 {
+                        let mut sample = evidence::Reading {
+                            tick,
+                            id: b.id,
+                            start: p,
+                            facing: b.facing,
+                            range,
+                            ..Default::default()
+                        };
                         b.earlier = b.sensor;
                         let mut value = 0u32;
                         let mut pos = p;
                         for r in 1..=range {
                             if b.power == 0 {
+                                sample.stop = 1;
                                 break;
                             }
                             b.power -= 1;
                             heat += 1;
+                            sample.cost += 1;
                             let Some(q) = self.neighbor(pos, b.facing) else {
+                                sample.stop = 2;
                                 break;
                             };
                             let c = &self.cells[q];
                             if c.height.abs_diff(field.height) > 108 || c.fixed >= 8 {
+                                sample.stop = 3;
                                 break;
                             }
-                            value += (c.signal as u32
+                            let contribution = (c.signal as u32
                                 + c.trail as u32
                                 + c.loose.min(32)
                                 + c.power as u32 / 4)
                                 / (r as u32).pow(2);
-                            if self.pages.contains_key(&q) {
+                            value += contribution;
+                            let occupied = self.pages.contains_key(&q);
+                            sample.cells[(r - 1) as usize] = Some(evidence::Ray {
+                                cell: q,
+                                signal: c.signal,
+                                trail: c.trail,
+                                loose: c.loose.min(32) as u8,
+                                charge: c.power / 4,
+                                value: contribution as u16,
+                                occupied,
+                            });
+                            if occupied {
+                                sample.stop = 4;
                                 break;
                             }
                             pos = q;
                         }
                         b.sensor = value.min(255) as u8;
+                        sample.value = b.sensor;
+                        reading = Some(sample);
                     }
                 }
                 10 => {
@@ -212,6 +242,7 @@ impl Core {
             intake,
             order: task,
             decoded,
+            reading,
         }
     }
     pub(super) fn collect(&self, execution: &Execution) -> (Vec<Plan>, Vec<Request>) {

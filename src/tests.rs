@@ -157,3 +157,162 @@ fn wear_dormancy_reactivation_and_return() -> Result<()> {
     c.reconcile()?;
     Ok(())
 }
+
+fn experienced(adaptive: bool, bright: bool) -> Result<Core> {
+    let mut c = Core::new(207, 32);
+    let here = 10 * 32 + 10;
+    let there = here + 1;
+    let op = if adaptive { 15 } else { 0 };
+    c.fixture(here, &[9, op, 9, op, 10, 6, 11], 1)?;
+    c.cells[there].height = c.cells[here].height;
+    c.cells[here - 32].height = c.cells[here].height;
+    c.cells[0].power += c.cells[there].power;
+    c.cells[there].power = 0;
+    c.cells[there].signal = if bright { 200 } else { 0 };
+    c.reconcile()?;
+    let exec = Execution::new(1)?;
+    for _ in 0..2 {
+        c.step(&exec)?;
+    }
+    c.cells[there].signal = 64 - c.cells[there].loose as u8;
+    for _ in 0..2 {
+        c.step(&exec)?;
+    }
+    c.reconcile()?;
+    Ok(c)
+}
+#[test]
+fn distinct_experiences_change_a_later_action_under_equal_current_input() -> Result<()> {
+    let exec = Execution::new(1)?;
+    let i = 10 * 32 + 10;
+    for on in [true, false] {
+        let mut a = experienced(on, true)?;
+        let mut b = experienced(on, false)?;
+        assert_eq!(a.cells, b.cells);
+        assert_eq!(a.pages[&i].sensor, 64);
+        assert_eq!(a.pages[&i].sensor, b.pages[&i].sensor);
+        assert_eq!(a.pages[&i].facing, b.pages[&i].facing);
+        let (x, y) = (a.pages[&i].memory, b.pages[&i].memory);
+        if on {
+            assert!(x > 0 && y < 0);
+            assert_ne!(a.pages[&i].coupling, 0);
+        } else {
+            assert_eq!((x, y), (0, 0));
+        }
+        let mut observer = Detector::default();
+        observer.tick = a.tick;
+        let mut resumed = restore(&seal(&a, &observer)?)?.0;
+        for _ in 0..2 {
+            a.step(&exec)?;
+            b.step(&exec)?;
+            resumed.step(&exec)?;
+        }
+        assert!(a == resumed);
+        assert_eq!(a.pages[&(i + 1)].id, 1);
+        assert_eq!(b.pages[&if on { i - 32 } else { i + 1 }].id, 1);
+        println!(
+            "adaptation={on} last=64 memory=[{x},{y}] end=[{},{}]",
+            i + 1,
+            if on { i - 32 } else { i + 1 }
+        );
+    }
+    Ok(())
+}
+#[test]
+fn paid_input_occlusion_and_local_coupling_only() -> Result<()> {
+    let e = Execution::new(2)?;
+    let p = 10 * 32 + 10;
+    let mut base = Core::new(42, 32);
+    base.fixture(p, &[9, 9, 9, 11], 1)?;
+    base.fixture(p + 32, &[9, 9, 9, 11], 1)?;
+    for q in p + 1..=p + 5 {
+        base.cells[q].height = base.cells[p].height;
+    }
+    let mut near = base.clone();
+    let mut far = base.clone();
+    let mut wall = base.clone();
+    near.cells[p + 2].signal = 200;
+    far.cells[p + 4].signal = 200;
+    wall.cells[p + 1].height = if wall.cells[p].height > 127 { 0 } else { 255 };
+    for c in [&mut base, &mut near, &mut wall, &mut far] {
+        c.step(&e)?;
+        c.reconcile()?;
+    }
+    assert_eq!(base.pages[&p].sensor, far.pages[&p].sensor);
+    assert!(near.pages[&p].sensor > base.pages[&p].sensor);
+    assert_eq!(near.pages[&(p + 32)], base.pages[&(p + 32)]);
+    assert_eq!(wall.pages[&p].sensor, 0);
+    assert!(wall.pages[&p].power > base.pages[&p].power);
+    Ok(())
+}
+#[test]
+fn symbols_do_not_transfer_personal_memory() -> Result<()> {
+    let mut c = Core::new(8, 64);
+    let i = place(&mut c);
+    c.pages.get_mut(&i).unwrap().memory = 85;
+    c.pages.get_mut(&i).unwrap().coupling = 37;
+    let run = c.step(&exec_control()?)?;
+    assert!(run
+        .changes
+        .iter()
+        .any(|ev| matches!(ev,Change::Write(m) if m.source==1)));
+    let child = &c.pages[&(i + 1)];
+    assert_eq!(
+        (child.memory, child.sensor, child.coupling, child.operations),
+        (0, 0, 0, 0)
+    );
+    assert_eq!(c.pages[&i].memory, 85);
+    c.reconcile()
+}
+#[test]
+fn environmental_legacy_outlasts_source_and_returns_matter() -> Result<()> {
+    let mut c = Core::new(542, 32);
+    let i = 10 * 32 + 10;
+    c.cells[i + 1].height = c.cells[i].height;
+    c.fixture(i, &[14, 12, 13, 11], 1)?;
+    let exec = exec_control()?;
+    let before = c.cells[i + 1].loose;
+    c.step(&exec)?;
+    assert_eq!(c.pages[&i].len, 3);
+    c.step(&exec)?;
+    assert_eq!(c.pages[&i].cargo, 1);
+    assert_eq!(c.cells[i + 1].loose, before - 1);
+    c.step(&exec)?;
+    assert_eq!((c.cells[i + 1].fixed, c.cells[i + 1].trail), (1, 255));
+    assert_eq!(c.pages[&i].cargo, 0);
+    c.step(&exec)?;
+    assert_eq!(c.pages[&i].len, 2);
+    // Repeated paid cuts eventually dismantle the writer.
+    for _ in 0..3 {
+        c.step(&exec)?;
+    }
+    assert!(!c.pages.contains_key(&i));
+    assert_eq!(c.cells[i + 1].trail, 255);
+    for _ in 0..600 {
+        c.step(&exec)?;
+    }
+    assert!(c.cells[i + 1].trail < 255);
+    assert!(c.ledger.returned > 0);
+    c.reconcile()
+}
+#[test]
+fn collision_contention_and_finite_edges() -> Result<()> {
+    let mut c = Core::new(71, 32);
+    let p = 10 * 32 + 10;
+    let mut e = Execution::new(8)?;
+    for d in 0..4 {
+        let q = c.neighbor(p, d).unwrap();
+        c.fixture(q, &[6, 11], (d + 2) % 4)?;
+        c.cells[q].height = c.cells[p].height;
+    }
+    assert!(c.neighbor(0, 0).is_none() && c.neighbor(0, 3).is_none());
+    let mut other = c.clone();
+    c.step(&e)?;
+    e.reverse = true;
+    other.step(&e)?;
+    assert!(c == other);
+    assert_eq!(c.ledger.moves, 1);
+    assert!(c.ledger.conflicts >= 3);
+    assert_eq!(c.pages.values().filter(|b| b.wear >= 3).count(), 3);
+    c.reconcile()
+}

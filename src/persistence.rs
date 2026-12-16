@@ -1,5 +1,5 @@
-//! The isolated format has a separate signature and can never be opened
-//! as a server record. Snapshot boundaries contain no outstanding decisions.
+//! A checkpoint holds the physics and the evidence detector. A bare file
+//! cannot start a server. Its binding to a journal is checked separately.
 use super::*;
 use crate::evidence::{Detector, CLASSIFIER};
 use std::{
