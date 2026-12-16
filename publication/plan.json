@@ -1,0 +1,14 @@
+{
+  "version": "1.0.0",
+  "commit": "97760afccb8f972e75d21e31bdd757be7b56a39d",
+  "sourceSha256": "e001853232c3be33b2b263dba4291d33f5ce30d904d4f3fd023e2c426c1d7084",
+  "rules": "finite-ports-2",
+  "fingerprint": "3b00b93f866472ec857be884e1e67291b803218655332330d06f690594f52d5f",
+  "configSha256": "922e51dd53b9e57bb00e8773c2324caecd426bca67b618a3fd0e65b218711b7b",
+  "round": 34866742,
+  "scheduledUtc": "2026-12-16T06:46:30.000Z",
+  "chain": "52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971",
+  "beaconKey": "83cf0f2896adee7eb8b5f01fcad3912212c437e0073e911fb90022d3e760183c8c4b450b6a0a6c3ac6a5776a2d1064510d1fec758c921cc22b0e17e63aaf4bcb5ed66304de9cf809bd274ca73bab4af5a6e9c76a4bc09e76eae8991ef5ece45a",
+  "derivation": "first 8 bytes, big-endian, of SHA256(ASCII(GENESIS/v1/quicknet) || 00 || BE64(round) || SHA256(decoded signature))",
+  "announcedMs": 1797403440095
+}
