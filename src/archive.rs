@@ -13,7 +13,7 @@ use genesis_lattice::{
 use rusqlite::{params, Connection, OpenFlags, OptionalExtension, Transaction};
 use serde_json::{json, Value};
 use std::{path::Path, time::Duration};
-pub const SCHEMA: i64 = 3;
+pub const SCHEMA: i64 = 4;
 pub fn connect(dir: &Path, create: bool) -> Result<Connection> {
     let path = dir.join("timeline.sqlite");
     ensure!(
@@ -66,6 +66,15 @@ pub fn connect(dir: &Path, create: bool) -> Result<Connection> {
         )?;
         tx.commit()?;
         version = 3;
+    }
+    if version == 3 {
+        let tx = db.transaction()?;
+        tx.execute_batch(
+            "CREATE INDEX IF NOT EXISTS extant_depth ON structure(depth) WHERE end IS NULL;
+                         PRAGMA user_version=4;",
+        )?;
+        tx.commit()?;
+        version = 4;
     }
     ensure!(version == SCHEMA, "incompatible archive schema");
     Ok(db)
@@ -530,8 +539,15 @@ pub fn families(db: &Connection) -> Result<Value> {
         let v = q.query_map([], root)?.collect::<Result<Vec<_>, _>>()?;
         Ok(Value::Array(v))
     };
+    // This index only includes extant structures. A transfer depth counts
+    // first-symbol edges, including incomplete writes, never biological generations.
+    let mut q=db.prepare("SELECT depth,count(*) FROM structure INDEXED BY extant_depth WHERE end IS NULL GROUP BY depth ORDER BY depth")?;
+    let counts = q
+        .query_map([], |r| Ok((r.get::<_, u64>(0)?, r.get::<_, u64>(1)?)))?
+        .collect::<Result<Vec<_>, _>>()?;
+    let tick = crate::runtime::load_cursor(db)?.tick;
     Ok(
-        json!({"oldest":list("SELECT * FROM families WHERE current>0 ORDER BY id LIMIT 64")?,
+        json!({"tick":tick,"depths":counts,"oldest":list("SELECT * FROM families WHERE current>0 ORDER BY id LIMIT 64")?,
         "ended":list("SELECT * FROM families WHERE current=0 ORDER BY seen DESC LIMIT 64")?}),
     )
 }

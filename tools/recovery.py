@@ -139,6 +139,9 @@ with tempfile.TemporaryDirectory(prefix="genesis-recovery-") as root:
         assert request(api + "family/" + str(desc["family"]))["members"]
         for name in ["families", "snapshots", "maintenance", "witnesses"]:
             request(api + name)
+        roots=request(api+"families")
+        assert sum(n for depth,n in roots["depths"]) > 0
+        assert all(depth>=0 and n>0 for depth,n in roots["depths"])
         # Kill between regular checkpoints. WAL recovery must restore only
         # transactions that actually committed.
     finally:
@@ -155,7 +158,7 @@ with tempfile.TemporaryDirectory(prefix="genesis-recovery-") as root:
     # The current schema has additive maintenance and sampling tables.
     # Dropping those tables only on a disposable copy recreates schema 1.
     with sqlite3.connect(backup / "timeline.sqlite") as db:
-        db.executescript("DROP TABLE samples;DROP TABLE maintenance;PRAGMA user_version=1;")
+        db.executescript("DROP INDEX extant_depth;DROP TABLE samples;DROP TABLE maintenance;PRAGMA user_version=1;")
     migrated = json.loads(cli("verify", backup, GENESIS_WORKERS="8"))
     assert migrated == killed
     assert json.loads(cli("audit-tip", backup))["hash"] == killed["hash"]
@@ -228,7 +231,7 @@ with tempfile.TemporaryDirectory(prefix="genesis-recovery-") as root:
         "checks": ["reader-only", "authentication", "wrong-volume", "missing-volume",
                    "one-writer", "no-reinitialization", "damaged-snapshot", "altered-checksum",
                    "tampered-chain", "SIGKILL", "SIGTERM", "no-catch-up", "restart",
-                   "backup", "schema-1-to-3", "low-disk-halt", "replay", "refuses-halted-data",
+                   "backup", "schema-1-to-4", "transfer-depths", "low-disk-halt", "replay", "refuses-halted-data",
                    "receipt-scope", "altered-events", "damaged-trend", "tip-audit",
                    "missing-receipts","stale-primary","receipt-corruption","second-volume-recovery","isolated-copy-lock"]
     }, sort_keys=True))
