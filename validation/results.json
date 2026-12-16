@@ -1,0 +1,244 @@
+{
+  "performance": {
+    "16-local": {
+      "maxPeakKiB": 46504,
+      "medianHz": 261.8790692152158,
+      "minimumHz": 55.97036135340264,
+      "worstInclusiveUs": {
+        "max": 255770,
+        "median": 13201,
+        "p95": 42750,
+        "p99": 134950
+      }
+    },
+    "16-mixed": {
+      "maxPeakKiB": 47804,
+      "medianHz": 188.58499614603812,
+      "minimumHz": 98.62145546538666,
+      "worstInclusiveUs": {
+        "max": 305100,
+        "median": 7259,
+        "p95": 18479,
+        "p99": 24278
+      }
+    },
+    "8-local": {
+      "maxPeakKiB": 46832,
+      "medianHz": 210.03724018314418,
+      "minimumHz": 129.34256378321132,
+      "worstInclusiveUs": {
+        "max": 364737,
+        "median": 5132,
+        "p95": 13531,
+        "p99": 22324
+      }
+    },
+    "8-mixed": {
+      "maxPeakKiB": 45228,
+      "medianHz": 199.15428409741563,
+      "minimumHz": 97.40485441123563,
+      "worstInclusiveUs": {
+        "max": 411571,
+        "median": 6774,
+        "p95": 16316,
+        "p99": 26868
+      }
+    }
+  },
+  "releasePerformance": {
+    "16-local": {
+      "maxPeakKiB": 45420,
+      "medianHz": 244.61852186481366,
+      "minimumHz": 148.538191042471,
+      "worstInclusiveUs": {
+        "max": 333540,
+        "median": 4500,
+        "p95": 11964,
+        "p99": 20893
+      }
+    },
+    "16-mixed": {
+      "maxPeakKiB": 45592,
+      "medianHz": 204.89737251989075,
+      "minimumHz": 99.5062446113603,
+      "worstInclusiveUs": {
+        "max": 257185,
+        "median": 7227,
+        "p95": 15420,
+        "p99": 46718
+      }
+    },
+    "8-local": {
+      "maxPeakKiB": 45000,
+      "medianHz": 186.104119028929,
+      "minimumHz": 124.35201047762061,
+      "worstInclusiveUs": {
+        "max": 379759,
+        "median": 5151,
+        "p95": 16491,
+        "p99": 30542
+      }
+    },
+    "8-mixed": {
+      "maxPeakKiB": 46276,
+      "medianHz": 185.88465890505063,
+      "minimumHz": 106.31179929810027,
+      "worstInclusiveUs": {
+        "max": 275580,
+        "median": 6816,
+        "p95": 15035,
+        "p99": 72700
+      }
+    }
+  },
+  "rescanned": {
+    "controlled": {
+      "count": 5122,
+      "sensitivity": {
+        "controlled": {
+          "direct": 115,
+          "directInherited": 7,
+          "directInheritedSeeds": 4,
+          "directSeeds": 31,
+          "length16": 6,
+          "matchedSecond": 5,
+          "sourceWords": 69,
+          "strict": 5055,
+          "strictInherited": 127,
+          "windows": 5076
+        },
+        "permuted": {
+          "direct": 1,
+          "directInherited": 0,
+          "directInheritedSeeds": 0,
+          "directSeeds": 1,
+          "length16": 0,
+          "matchedSecond": 0,
+          "sourceWords": 7,
+          "strict": 45,
+          "strictInherited": 1,
+          "windows": 46
+        }
+      }
+    },
+    "unseeded": {
+      "count": 660,
+      "sensitivity": {
+        "unseeded": {
+          "direct": 0,
+          "directInherited": 0,
+          "directInheritedSeeds": 0,
+          "directSeeds": 0,
+          "length16": 655,
+          "matchedSecond": 0,
+          "sourceWords": 116,
+          "strict": 660,
+          "strictInherited": 33,
+          "windows": 660
+        }
+      }
+    }
+  },
+  "trials": {
+    "v1/controlled": {
+      "chains": 5263,
+      "copies": 5352,
+      "inherited": 141,
+      "runs": 32,
+      "runsWithChain": 32,
+      "runsWithInherited": 30
+    },
+    "v1/disconnected": {
+      "chains": 0,
+      "copies": 0,
+      "inherited": 0,
+      "runs": 32,
+      "runsWithChain": 0,
+      "runsWithInherited": 0
+    },
+    "v1/empty": {
+      "chains": 0,
+      "copies": 0,
+      "inherited": 0,
+      "runs": 32,
+      "runsWithChain": 0,
+      "runsWithInherited": 0
+    },
+    "v1/permuted": {
+      "chains": 21,
+      "copies": 24,
+      "inherited": 0,
+      "runs": 32,
+      "runsWithChain": 2,
+      "runsWithInherited": 0
+    },
+    "v1/unseeded": {
+      "chains": 0,
+      "copies": 0,
+      "inherited": 0,
+      "runs": 6,
+      "runsWithChain": 0,
+      "runsWithInherited": 0
+    },
+    "v2/controlled": {
+      "chains": 5076,
+      "copies": 5281,
+      "corroborated": 5060,
+      "corroboratedInherited": 127,
+      "distinctFirstTransfers": 4316,
+      "inherited": 127,
+      "runs": 32,
+      "runsWithChain": 32,
+      "runsWithCorroboratedEdit": 29,
+      "runsWithInherited": 29
+    },
+    "v2/disconnected": {
+      "chains": 0,
+      "copies": 0,
+      "corroborated": 0,
+      "corroboratedInherited": 0,
+      "distinctFirstTransfers": 0,
+      "inherited": 0,
+      "runs": 32,
+      "runsWithChain": 0,
+      "runsWithCorroboratedEdit": 0,
+      "runsWithInherited": 0
+    },
+    "v2/empty": {
+      "chains": 0,
+      "copies": 0,
+      "corroborated": 0,
+      "corroboratedInherited": 0,
+      "distinctFirstTransfers": 0,
+      "inherited": 0,
+      "runs": 32,
+      "runsWithChain": 0,
+      "runsWithCorroboratedEdit": 0,
+      "runsWithInherited": 0
+    },
+    "v2/permuted": {
+      "chains": 46,
+      "copies": 53,
+      "corroborated": 45,
+      "corroboratedInherited": 1,
+      "distinctFirstTransfers": 46,
+      "inherited": 1,
+      "runs": 32,
+      "runsWithChain": 2,
+      "runsWithCorroboratedEdit": 1,
+      "runsWithInherited": 1
+    },
+    "v2/unseeded": {
+      "chains": 660,
+      "copies": 912,
+      "corroborated": 660,
+      "corroboratedInherited": 33,
+      "distinctFirstTransfers": 659,
+      "inherited": 33,
+      "runs": 12,
+      "runsWithChain": 12,
+      "runsWithCorroboratedEdit": 10,
+      "runsWithInherited": 10
+    }
+  }
+}

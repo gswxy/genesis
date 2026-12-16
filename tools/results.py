@@ -61,8 +61,8 @@ def analyze():
                 groups[f"v{version}/{arm}"]=record
     return groups
 
-def performance():
-    records=read("performance-with-readings")
+def performance(label="performance-with-readings"):
+    records=read(label)
     conditions=set(itertools.product((8,16), ("local","mixed"), (256,512),
                                        ("silent","active","complex","dense","simple","contention")))
     need(len(records)==48 and {(r["threads"],r["placement"],r["side"],r["case"]) for r in records}==conditions,"incomplete performance grid")
@@ -71,6 +71,8 @@ def performance():
         need(r["steps"]==256 and r["requests"]==128 and r["balance"]==[0,0],"benchmark record")
         end[r["side"],r["case"]].add(r["hash"])
     need(all(len(s)==1 for s in end.values()),"thread/placement mismatch")
+    expected={(v["side"],v["case"]):v["hash"] for v in read("performance-with-readings")}
+    need({k:next(iter(v)) for k,v in end.items()}==expected,"binary or placement mismatch")
     stats={}
     for workers,label in itertools.product((8,16),("local","mixed")):
         sub=[v for v in records if v["threads"]==workers and v["placement"]==label]
@@ -83,6 +85,9 @@ def raw(folder,kind):
     """Independently rescan the optional release windows without trusting the totals."""
     seen=set()
     audit=collections.defaultdict(collections.Counter)
+    source_words=collections.defaultdict(set)
+    fixture_seeds=collections.defaultdict(set)
+    fixture_edits=collections.defaultdict(set)
     for row in read(kind+"-windows"):
         f=folder / f'{row["arm"]}-{row["seed"]}.jsonl'
         n=passed=changes=verified=0
@@ -123,21 +128,34 @@ def raw(folder,kind):
             # test rejects even an isolated second leg matched by another source.
             survives = controls["blocked"]["second"] or controls["permuted"]["second"]
             strict = data["corroborated"] and not survives
-            audit[row["arm"]].update(windows=1, matchedSecond=int(survives),strict=int(strict),
-                                      strictInherited=int(strict and inherited))
+            arm=row["arm"]
+            source_words[arm].add((len(a["writes"]),a["word"]))
+            direct = kind=="controlled" and a["source"]==1 and strict
+            if direct:
+                fixture_seeds[arm].add(row["seed"])
+                if inherited:
+                    fixture_edits[arm].add(row["seed"])
+            audit[arm].update(windows=1, matchedSecond=int(survives),strict=int(strict),
+                              strictInherited=int(strict and inherited),
+                              length16=int(len(a["writes"])==16), direct=int(direct),
+                              directInherited=int(direct and inherited))
             n+=1
             passed+=data["corroborated"]
             changes+=inherited
             verified+=inherited and data["corroborated"]
         need([n,passed,changes,verified,len(edges)]==[row[k] for k in
              ("witnesses","corroborated","inherited","corroboratedInherited","distinctFirstTransfers")],"wrong totals")
+    for arm,counts in audit.items():
+        counts.update(sourceWords=len(source_words[arm]), directSeeds=len(fixture_seeds[arm]),
+                      directInheritedSeeds=len(fixture_edits[arm]))
     return {"count":len(seen),"sensitivity":dict(audit)}
 
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("--windows",type=Path,help="optional extracted all-window JSONL directory")
     args=parser.parse_args()
-    report={"trials":analyze(),"performance":performance()}
+    report={"trials":analyze(),"performance":performance(),
+            "releasePerformance":performance("release-performance")}
     if args.windows:
         report["rescanned"]={k:raw(args.windows,k) for k in ("unseeded","controlled")}
     print(json.dumps(report,sort_keys=True,indent=2))

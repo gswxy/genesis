@@ -1,0 +1,126 @@
+{
+  "engineSha256": "41749855bd07cc7c64f48849a913c4b5682e4f2baa780b8f0eac2859d53a8cf1",
+  "hardwareTrial": {
+    "checkpointBytes": 67505394,
+    "cpuQuota": 3,
+    "hostReadings": [
+      {
+        "availableKiB": 72715260,
+        "epochSeconds": 1797400691,
+        "load1": 6.37,
+        "memoryPressure10s": 0.0
+      },
+      {
+        "availableKiB": 72714552,
+        "epochSeconds": 1797400691,
+        "load1": 6.37,
+        "memoryPressure10s": 0.0
+      },
+      {
+        "availableKiB": 72728192,
+        "epochSeconds": 1797400708,
+        "load1": 6.48,
+        "memoryPressure10s": 0.0
+      },
+      {
+        "availableKiB": 72774208,
+        "epochSeconds": 1797400723,
+        "load1": 8.21,
+        "memoryPressure10s": 0.0
+      },
+      {
+        "availableKiB": 72759336,
+        "epochSeconds": 1797400744,
+        "load1": 9.65,
+        "memoryPressure10s": 0.0
+      },
+      {
+        "availableKiB": 72699588,
+        "epochSeconds": 1797400763,
+        "load1": 13.16,
+        "memoryPressure10s": 0.0
+      },
+      {
+        "availableKiB": 72589116,
+        "epochSeconds": 1797401132,
+        "load1": 7.37,
+        "memoryPressure10s": 0.0
+      }
+    ],
+    "inventoryBytes": 100805709,
+    "memoryLimitMiB": 2048,
+    "originBytes": 2436821,
+    "seed": 4013,
+    "steps": 8192
+  },
+  "observations": [
+    "adaptation=true last=64 memory=[29,-7] end=[331,298]",
+    "adaptation=false last=64 memory=[0,0] end=[331,331]",
+    "workers=8 reverse=true observer=off SHA256 278d33575d00545c7581f0676eb6ab2e2865a4dc5126ac40a9a15f715aa68257",
+    "workers=16 reverse=false observer=off SHA256 278d33575d00545c7581f0676eb6ab2e2865a4dc5126ac40a9a15f715aa68257",
+    "workers=1 reverse=true observer=off SHA256 278d33575d00545c7581f0676eb6ab2e2865a4dc5126ac40a9a15f715aa68257"
+  ],
+  "recovery": {
+    "balance": [
+      0,
+      0
+    ],
+    "checks": [
+      "reader-only",
+      "authentication",
+      "wrong-volume",
+      "missing-volume",
+      "one-writer",
+      "no-reinitialization",
+      "damaged-snapshot",
+      "altered-checksum",
+      "tampered-chain",
+      "SIGKILL",
+      "SIGTERM",
+      "no-catch-up",
+      "restart",
+      "backup",
+      "schema-1-to-4",
+      "transfer-depths",
+      "low-disk-halt",
+      "replay",
+      "refuses-halted-data",
+      "receipt-scope",
+      "altered-events",
+      "damaged-trend",
+      "tip-audit",
+      "missing-receipts",
+      "stale-primary",
+      "receipt-corruption",
+      "second-volume-recovery",
+      "isolated-copy-lock"
+    ],
+    "continuedTo": 42,
+    "finalState": "995562be7020075c65a87b44ffd26a6e5759301f7827f6c2ee35b6b2da5e8d8d",
+    "killedTick": 39,
+    "recoveredFrom": 31,
+    "recoveredHash": "dc926fdfe6e2f0b6663fcc0979d90fa5f35c706d74dd995709187fd399caced4",
+    "seed": 331,
+    "suite": "durability-and-access"
+  },
+  "rustc": "1.100.1",
+  "scope": "isolated only",
+  "unitTests": [
+    "beacon::tests::published_test_vector_and_invalid_round",
+    "manifest::tests::plan_rejects_historical_draws_and_changed_declarations",
+    "runtime::tests::crash_between_primary_and_secondary_can_leave_one_commit",
+    "runtime::tests::maintenance_cannot_erase_early_history_or_permanent_anchors",
+    "runtime::tests::position_rejects_substitution_or_reverse_motion",
+    "tests::budget_failure_preserves_last_consistent_tick",
+    "tests::collision_contention_and_finite_edges",
+    "tests::distinct_experiences_change_a_later_action_under_equal_current_input",
+    "tests::environmental_legacy_outlasts_source_and_returns_matter",
+    "tests::isolation_writes_and_controls",
+    "tests::observation_order_threads_and_recovery",
+    "tests::paid_input_occlusion_and_local_coupling_only",
+    "tests::sparse_world_runs_without_structures",
+    "tests::symbols_do_not_transfer_personal_memory",
+    "tests::wear_dormancy_reactivation_and_return"
+  ],
+  "version": "1.0.0"
+}

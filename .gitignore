@@ -8,3 +8,7 @@ state/
 .trial*/
 .DS_Store
 __pycache__/
+.venv/
+bundle/
+witness-before.json
+previous-tip.json

@@ -1,7 +1,7 @@
 name: genesis-local
 services:
   observer:
-    image: debian:bookworm-slim
+    image: "${GENESIS_LOCAL_IMAGE:-debian:bookworm-slim}"
     # Build target/release/genesis in a compatible glibc environment first.
     # Run the independent init command as the owner of the state directory.
     user: "${GENESIS_UID:-1000}:${GENESIS_GID:-1000}"
@@ -18,7 +18,7 @@ services:
       GENESIS_BIND: "0.0.0.0:19541"
       GENESIS_RSS_LIMIT_MIB: "1400"
       GENESIS_DISK_RESERVE_MIB: "2048"
-    ports: ["127.0.0.1:19541:19541"]
+    ports: ["127.0.0.1:${GENESIS_LOCAL_PORT:-19541}:19541"]
     cpus: 3
     pids_limit: 72
     mem_limit: 2g

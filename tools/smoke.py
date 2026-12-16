@@ -7,6 +7,7 @@ import json
 import os
 import subprocess
 from verify_chain import verify, parse
+from verify_origin import check
 
 parser=argparse.ArgumentParser()
 parser.add_argument("--bin",type=Path,default=Path("target/release/genesis"))
@@ -26,6 +27,8 @@ with TemporaryDirectory(prefix="genesis-local-smoke-") as folder:
     state=json.loads(run("verify",world))
     assert state["residuals"]==[0,0] and state["tick"]==128
     origin=world/"origin"
+    require_origin=check(origin,binary=binary)
+    assert require_origin["state"]==manifest["initialHash"] and not require_origin["public"]
     assert run("hash",origin).decode().strip()==manifest["initialHash"]
     links=root/"chain.ndjson"
     run("export-chain",world,links)

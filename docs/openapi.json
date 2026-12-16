@@ -1,0 +1,2246 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "GENESIS public observations",
+    "version": "1.0.0",
+    "description": "Read-only observation service. See API.md for time, units, sampling and pagination.",
+    "license": {
+      "name": "Apache-2.0",
+      "identifier": "Apache-2.0"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://gswxy.com/api/genesis"
+    },
+    {
+      "url": "http://127.0.0.1:19541/api/genesis"
+    }
+  ],
+  "paths": {
+    "/world": {
+      "get": {
+        "operationId": "world",
+        "summary": "Origin manifest and current summary",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/World"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "See docs/API.md for status and retry semantics."
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "health",
+        "summary": "Latest published health",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "See docs/API.md for status and retry semantics."
+          }
+        }
+      }
+    },
+    "/frame": {
+      "get": {
+        "operationId": "frame",
+        "summary": "All occupied points",
+        "parameters": [
+          {
+            "name": "since",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Previously received tick for this resource."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Frame"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "See docs/API.md for status and retry semantics."
+          },
+          "204": {
+            "description": "Unchanged"
+          }
+        }
+      }
+    },
+    "/terrain": {
+      "get": {
+        "operationId": "terrain",
+        "summary": "Sampled surface layers",
+        "parameters": [
+          {
+            "name": "since",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Previously received tick for this resource."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Terrain"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "See docs/API.md for status and retry semantics."
+          },
+          "204": {
+            "description": "Unchanged"
+          }
+        }
+      }
+    },
+    "/patch/{index}": {
+      "get": {
+        "operationId": "patch",
+        "summary": "Exact local region",
+        "parameters": [
+          {
+            "name": "index",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Patch"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "See docs/API.md for status and retry semantics."
+          }
+        }
+      }
+    },
+    "/structure/{id}": {
+      "get": {
+        "operationId": "structure",
+        "summary": "Live or terminated structure",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Detail"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "See docs/API.md for status and retry semantics."
+          }
+        }
+      }
+    },
+    "/families": {
+      "get": {
+        "operationId": "families",
+        "summary": "Oldest and recently ended families",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Families"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "See docs/API.md for status and retry semantics."
+          }
+        }
+      }
+    },
+    "/family/{id}": {
+      "get": {
+        "operationId": "family",
+        "summary": "Members before structure ID",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Exclusive upper bound. Cursor meaning is documented in the operation."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Members"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "See docs/API.md for status and retry semantics."
+          }
+        }
+      }
+    },
+    "/events": {
+      "get": {
+        "operationId": "events",
+        "summary": "Events before tick",
+        "parameters": [
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Exclusive upper bound. Cursor meaning is documented in the operation."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Event"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "See docs/API.md for status and retry semantics."
+          }
+        }
+      }
+    },
+    "/replay/{tick}": {
+      "get": {
+        "operationId": "replay",
+        "summary": "Stored views of the milestone",
+        "parameters": [
+          {
+            "name": "tick",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Window"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "See docs/API.md for status and retry semantics."
+          }
+        }
+      }
+    },
+    "/trend": {
+      "get": {
+        "operationId": "trend",
+        "summary": "Historic samples before tick",
+        "parameters": [
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Exclusive upper bound. Cursor meaning is documented in the operation."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Summary"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "See docs/API.md for status and retry semantics."
+          }
+        }
+      }
+    },
+    "/maintenance": {
+      "get": {
+        "operationId": "maintenance",
+        "summary": "Maintenance before sequence number",
+        "parameters": [
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Exclusive upper bound. Cursor meaning is documented in the operation."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Maintenance"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "See docs/API.md for status and retry semantics."
+          }
+        }
+      }
+    },
+    "/witnesses": {
+      "get": {
+        "operationId": "witnesses",
+        "summary": "Transfer candidates before second receiver ID",
+        "parameters": [
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Exclusive upper bound. Cursor meaning is documented in the operation."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Witness"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "See docs/API.md for status and retry semantics."
+          }
+        }
+      }
+    },
+    "/snapshots": {
+      "get": {
+        "operationId": "snapshots",
+        "summary": "Permanent checkpoints before tick",
+        "parameters": [
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Exclusive upper bound. Cursor meaning is documented in the operation."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Snapshot"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "See docs/API.md for status and retry semantics."
+          }
+        }
+      }
+    },
+    "/snapshot/{tick}": {
+      "get": {
+        "operationId": "snapshot",
+        "summary": "Permanent binary checkpoint",
+        "parameters": [
+          {
+            "name": "tick",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful read",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "See docs/API.md for status and retry semantics."
+          }
+        }
+      }
+    },
+    "/chain.ndjson": {
+      "get": {
+        "operationId": "chain",
+        "summary": "Each line is a Link in ascending order",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Inclusive first tick."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful read",
+            "content": {
+              "application/x-ndjson": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "See docs/API.md for status and retry semantics."
+          }
+        }
+      }
+    },
+    "/data.csv": {
+      "get": {
+        "operationId": "data",
+        "summary": "Time series before tick",
+        "parameters": [
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Exclusive upper bound. Cursor meaning is documented in the operation."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful read",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "See docs/API.md for status and retry semantics."
+          }
+        }
+      }
+    },
+    "/origin/{file}": {
+      "get": {
+        "operationId": "origin",
+        "summary": "Permanent origin file",
+        "parameters": [
+          {
+            "name": "file",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "world.json",
+                "plan.json",
+                "beacon.json",
+                "rules.json",
+                "initial.bin",
+                "terrain.csv",
+                "SHA256SUMS"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "See docs/API.md for status and retry semantics."
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Manifest": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "createdUtc": {
+            "type": "string"
+          },
+          "createdBeijing": {
+            "type": "string"
+          },
+          "release": {
+            "type": "string"
+          },
+          "commit": {
+            "type": "string"
+          },
+          "rules": {
+            "type": "string"
+          },
+          "classifier": {
+            "type": "string"
+          },
+          "rng": {
+            "type": "string"
+          },
+          "originStatus": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "sourceSha256": {
+            "type": "string"
+          },
+          "ruleFingerprint": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "configSha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "planSha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "initialHash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "snapshotSha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "terrainSha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "createdMs": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "round": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "side": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "stepWorldMs": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "stepRealMs": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "initialMass": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "initialEnergy": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "initialStructures": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "initialLife": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "publicOrigin": {
+            "type": "boolean"
+          },
+          "seed": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          }
+        },
+        "required": [
+          "id",
+          "createdUtc",
+          "createdBeijing",
+          "release",
+          "commit",
+          "rules",
+          "classifier",
+          "rng",
+          "originStatus",
+          "source",
+          "sourceSha256",
+          "ruleFingerprint",
+          "configSha256",
+          "planSha256",
+          "initialHash",
+          "snapshotSha256",
+          "terrainSha256",
+          "createdMs",
+          "round",
+          "side",
+          "stepWorldMs",
+          "stepRealMs",
+          "initialMass",
+          "initialEnergy",
+          "initialStructures",
+          "initialLife",
+          "publicOrigin",
+          "seed"
+        ]
+      },
+      "Ledger": {
+        "type": "object",
+        "properties": {
+          "mass": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "initial_energy": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "absorbed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "heat": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "operations": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "conflicts": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "transcribed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "thermal": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "returned": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "wakes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sleeps": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "ended": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "moves": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "full_audits": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "stock": {
+            "type": "object",
+            "properties": {
+              "pool": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "minItems": 9,
+                "maxItems": 9
+              },
+              "energy": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "pool",
+              "energy"
+            ]
+          }
+        },
+        "required": [
+          "mass",
+          "initial_energy",
+          "absorbed",
+          "heat",
+          "operations",
+          "conflicts",
+          "transcribed",
+          "thermal",
+          "returned",
+          "wakes",
+          "sleeps",
+          "ended",
+          "moves",
+          "full_audits",
+          "stock"
+        ]
+      },
+      "Census": {
+        "type": "object",
+        "properties": {
+          "active": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "low": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "dormant": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "unclassified": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "connected": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "largest": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "distinct": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "phase": {
+            "type": "string"
+          },
+          "lengths": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "minItems": 17,
+            "maxItems": 17
+          },
+          "symbols": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "minItems": 16,
+            "maxItems": 16
+          },
+          "regions": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "minItems": 16,
+            "maxItems": 16
+          },
+          "oldest": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "oldestStep": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "active",
+          "low",
+          "dormant",
+          "unclassified",
+          "connected",
+          "largest",
+          "distinct",
+          "phase",
+          "lengths",
+          "symbols",
+          "regions",
+          "oldest",
+          "oldestStep"
+        ]
+      },
+      "Summary": {
+        "type": "object",
+        "properties": {
+          "tick": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "side": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "day": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "dayStep": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "structures": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "totalStructures": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "confirmedLife": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "copies": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "chains": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "inherited": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "incomplete": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "peak": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "period": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "periodSince": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "createdMs": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "updatedMs": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "elapsedMs": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "calendarMs": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "offlineMs": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "stepMs": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "chainStep": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "actualRate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "calendarRate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "worldId": {
+            "type": "string"
+          },
+          "rules": {
+            "type": "string"
+          },
+          "release": {
+            "type": "string"
+          },
+          "originStatus": {
+            "type": "string"
+          },
+          "stateHash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "chain": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "simSeconds": {
+            "type": "number"
+          },
+          "census": {
+            "$ref": "#/components/schemas/Census"
+          },
+          "ledger": {
+            "$ref": "#/components/schemas/Ledger"
+          },
+          "residual": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "pools": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 9,
+            "maxItems": 9
+          },
+          "public": {
+            "type": "boolean"
+          },
+          "first": {
+            "type": "object"
+          },
+          "last": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "tick",
+          "side",
+          "day",
+          "dayStep",
+          "structures",
+          "totalStructures",
+          "confirmedLife",
+          "copies",
+          "chains",
+          "inherited",
+          "incomplete",
+          "peak",
+          "period",
+          "periodSince",
+          "createdMs",
+          "updatedMs",
+          "elapsedMs",
+          "calendarMs",
+          "offlineMs",
+          "stepMs",
+          "chainStep",
+          "actualRate",
+          "calendarRate",
+          "worldId",
+          "rules",
+          "release",
+          "originStatus",
+          "stateHash",
+          "chain",
+          "simSeconds",
+          "census",
+          "ledger",
+          "residual",
+          "pools",
+          "public",
+          "first",
+          "last"
+        ]
+      },
+      "Frame": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Summary"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "points": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "minItems": 5,
+                  "maxItems": 5
+                }
+              }
+            },
+            "required": [
+              "points"
+            ]
+          }
+        ]
+      },
+      "World": {
+        "type": "object",
+        "properties": {
+          "manifest": {
+            "$ref": "#/components/schemas/Manifest"
+          },
+          "current": {
+            "$ref": "#/components/schemas/Summary"
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rulesHistory": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "tick": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "rules": {
+                  "type": "string"
+                },
+                "commit": {
+                  "type": "string"
+                },
+                "fingerprint": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                }
+              },
+              "required": [
+                "tick",
+                "rules",
+                "commit",
+                "fingerprint"
+              ]
+            }
+          },
+          "classifier": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "manifest",
+          "current",
+          "files",
+          "rulesHistory",
+          "classifier",
+          "source"
+        ]
+      },
+      "Health": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "worldId": {
+            "type": "string"
+          },
+          "tick": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "updatedMs": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "checkpoint": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "public": {
+            "type": "boolean"
+          },
+          "residual": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "required": [
+          "status",
+          "worldId",
+          "tick",
+          "updatedMs",
+          "checkpoint",
+          "public",
+          "residual"
+        ]
+      },
+      "Terrain": {
+        "type": "object",
+        "properties": {
+          "tick": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "side": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "height": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            }
+          },
+          "free": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            }
+          },
+          "fluid": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            }
+          },
+          "power": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            }
+          },
+          "fixed": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            }
+          },
+          "trace": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            }
+          }
+        },
+        "required": [
+          "tick",
+          "side",
+          "height",
+          "free",
+          "fluid",
+          "power",
+          "fixed",
+          "trace"
+        ]
+      },
+      "Structure": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "born": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "initialCell": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "firstSymbol": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "family": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "depth": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "born",
+          "initialCell",
+          "firstSymbol",
+          "family",
+          "depth",
+          "parent",
+          "end"
+        ]
+      },
+      "Page": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "tick": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "cell": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "x": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "y": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "born": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "age": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "cursor": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "pc": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "power": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "cargo": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "wear": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "heading": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "operations": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sensor": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "previous": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sleeping": {
+            "type": "boolean"
+          },
+          "responsive": {
+            "type": "boolean"
+          },
+          "adaptive": {
+            "type": "boolean"
+          },
+          "dead": {
+            "type": "boolean"
+          },
+          "memory": {
+            "type": "integer"
+          },
+          "coupling": {
+            "type": "integer"
+          },
+          "sequence": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "phase": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sourceLink": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "targetLink": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "tick",
+          "cell",
+          "x",
+          "y",
+          "born",
+          "age",
+          "cursor",
+          "pc",
+          "power",
+          "cargo",
+          "wear",
+          "heading",
+          "operations",
+          "sensor",
+          "previous",
+          "sleeping",
+          "responsive",
+          "adaptive",
+          "dead",
+          "memory",
+          "coupling",
+          "sequence",
+          "phase",
+          "sourceLink",
+          "targetLink"
+        ]
+      },
+      "Patch": {
+        "type": "object",
+        "properties": {
+          "tick": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "center": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "side": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "cells": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "index": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "light": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "matter": {
+                  "type": "object",
+                  "properties": {
+                    "height": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "bed": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "soil": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "fluid": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "loose": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "waste": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "fixed": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "power": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "signal": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "trail": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "height",
+                    "bed",
+                    "soil",
+                    "fluid",
+                    "loose",
+                    "waste",
+                    "fixed",
+                    "power",
+                    "signal",
+                    "trail"
+                  ]
+                },
+                "page": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Page"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "index",
+                "light",
+                "matter",
+                "page"
+              ]
+            }
+          },
+          "flight": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "from": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "to": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "fluid": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "charge": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "issuer": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "from",
+                "to",
+                "fluid",
+                "charge",
+                "issuer"
+              ]
+            }
+          }
+        },
+        "required": [
+          "tick",
+          "center",
+          "side",
+          "cells",
+          "flight"
+        ]
+      },
+      "Detail": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Structure"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "children": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Structure"
+                }
+              },
+              "traces": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "minItems": 3,
+                  "maxItems": 3
+                }
+              },
+              "ancestors": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Structure"
+                }
+              },
+              "live": {
+                "$ref": "#/components/schemas/Page"
+              },
+              "terminal": {
+                "$ref": "#/components/schemas/Page"
+              },
+              "reading": {
+                "anyOf": [
+                  {
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "refresh": {
+                "type": "boolean"
+              },
+              "evidence": {
+                "$ref": "#/components/schemas/Witness"
+              }
+            },
+            "required": [
+              "children",
+              "traces",
+              "ancestors"
+            ]
+          }
+        ]
+      },
+      "Family": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "born": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "last": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "current": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "id",
+          "born",
+          "last",
+          "total",
+          "current"
+        ]
+      },
+      "Members": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Family"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "members": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Structure"
+                }
+              }
+            },
+            "required": [
+              "members"
+            ]
+          }
+        ]
+      },
+      "Families": {
+        "type": "object",
+        "properties": {
+          "tick": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "depths": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "oldest": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Family"
+            }
+          },
+          "ended": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Family"
+            }
+          }
+        },
+        "required": [
+          "tick",
+          "depths",
+          "oldest",
+          "ended"
+        ]
+      },
+      "Event": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "tick": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "id": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "text": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "tick",
+          "id",
+          "text",
+          "status"
+        ]
+      },
+      "Window": {
+        "type": "object",
+        "properties": {
+          "before": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Frame"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "at": {
+            "$ref": "#/components/schemas/Frame"
+          },
+          "after": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Frame"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "terrain": {
+            "$ref": "#/components/schemas/Terrain"
+          }
+        },
+        "required": [
+          "before",
+          "at",
+          "after",
+          "terrain"
+        ]
+      },
+      "Transfer": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "id": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "first": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "released": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "word": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "child": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "edits": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "writes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "tick": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "from": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "to": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "source": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "id": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "index": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "position": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "original": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "written": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "length": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "word": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "loose_before": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "loose_after": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "source_power": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "source_after": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "field_before": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "field_after": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "tick",
+                "from",
+                "to",
+                "source",
+                "id",
+                "index",
+                "position",
+                "original",
+                "written",
+                "length",
+                "word",
+                "loose_before",
+                "loose_after",
+                "source_power",
+                "source_after",
+                "field_before",
+                "field_after"
+              ]
+            }
+          }
+        },
+        "required": [
+          "source",
+          "id",
+          "first",
+          "released",
+          "word",
+          "child",
+          "edits",
+          "writes"
+        ]
+      },
+      "Witness": {
+        "type": "object",
+        "properties": {
+          "first": {
+            "$ref": "#/components/schemas/Transfer"
+          },
+          "second": {
+            "$ref": "#/components/schemas/Transfer"
+          },
+          "inherited_change": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "first",
+          "second",
+          "inherited_change"
+        ]
+      },
+      "Maintenance": {
+        "type": "object",
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "realMs": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "tick": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "kind": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "seq",
+          "realMs",
+          "tick",
+          "kind",
+          "description"
+        ]
+      },
+      "Snapshot": {
+        "type": "object",
+        "properties": {
+          "tick": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "realMs": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "tick",
+          "sha256",
+          "realMs"
+        ]
+      },
+      "Link": {
+        "type": "object",
+        "properties": {
+          "hash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "payload": {
+            "type": "object",
+            "properties": {
+              "previous": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "state": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "fingerprint": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "eventDigest": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "worldId": {
+                "type": "string"
+              },
+              "rules": {
+                "type": "string"
+              },
+              "tick": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "worldMs": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "realMs": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "runningMs": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "structureCount": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "events": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "inventory": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "minItems": 2,
+                "maxItems": 2
+              }
+            },
+            "required": [
+              "previous",
+              "state",
+              "fingerprint",
+              "eventDigest",
+              "worldId",
+              "rules",
+              "tick",
+              "worldMs",
+              "realMs",
+              "runningMs",
+              "structureCount",
+              "events",
+              "inventory"
+            ]
+          }
+        },
+        "required": [
+          "hash",
+          "payload"
+        ]
+      }
+    }
+  }
+}
