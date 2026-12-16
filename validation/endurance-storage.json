@@ -1,0 +1,17 @@
+{
+  "checkedResultMatches": true,
+  "checkpointBytes": 291039414,
+  "cpu": "Intel Core i7-8700",
+  "databaseBytes": 766439424,
+  "links": 1047,
+  "migratedDatabaseBytes": 766685184,
+  "originBytes": 2436677,
+  "permanent": 20,
+  "role": "isolated-endurance",
+  "schemaAfter": 4,
+  "schemaBefore": 3,
+  "seed": "4013",
+  "snapshotsChecked": 263,
+  "steps": 65536,
+  "verifiedArchiveBytes": 1059915547
+}

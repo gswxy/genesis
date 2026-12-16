@@ -27,3 +27,4 @@ jobs:
           python3 tools/recovery.py
           python3 tools/smoke.py
           python3 tools/results.py
+          python3 tools/storage.py
