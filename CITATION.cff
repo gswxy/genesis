@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "Cite this software with the rule fingerprint, world ID, step range, detector version and hashes of the evidence used."
+type: software
+title: "GENESIS · 衍生. An open artificial life experiment on finite digital matter"
+version: 1.0.0
+date-released: "2026-12-16"
+authors:
+  - name: "GENESIS contributors"
+repository-code: "https://github.com/gswxy/genesis"
+url: "https://gswxy.com/genesis"
+license: Apache-2.0
+abstract: >-
+  A Rust implementation of local, costed interactions on a finite landscape.
+  Independent observers record the motion of matter and energy, transmission
+  of information and retention of variation. The distribution includes
+  controls, observation data, replay tools and independent integrity checks.
+keywords:
+  - artificial life
+  - digital evolution
+  - open-ended evolution
+  - reproducibility
+  - dynamical systems
