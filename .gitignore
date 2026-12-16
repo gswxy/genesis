@@ -7,3 +7,4 @@ state/
 *.sqlite*
 .trial*/
 .DS_Store
+__pycache__/

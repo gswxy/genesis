@@ -86,12 +86,18 @@ with tempfile.TemporaryDirectory(prefix="genesis-recovery-") as root:
     env["GENESIS_KEY_FILE"] = str(secret)
     report = root / "backup.json"
     env["GENESIS_BACKUP_STATUS"] = str(report)
+    book = root / "receipts"
+    book.mkdir()
+    env["GENESIS_RECEIPTS"] = str(book)
     cli("serve", vault, ok=False)
     assert not vault.exists()
     source = json.loads(cli("init", vault, 331, 90))
     report.write_text(json.dumps(dict(id=source["id"], tick=0, verifiedMs=source["createdMs"],
                                       hash=source["initialHash"], note="must-not-be-forwarded")))
     assert source["initialStructures"] == 0 and not source["publicOrigin"]
+    before = root / "at-origin"
+    shutil.copytree(vault, before)
+    cli("serve", vault, GENESIS_RECEIPTS=str(root / "absent"), ok=False)
     cli("init", vault, 332, 90, ok=False)
     cli("serve", vault, ok=False, GENESIS_PLAN_SHA256="0" * 64)
     p = start()
@@ -177,6 +183,21 @@ with tempfile.TemporaryDirectory(prefix="genesis-recovery-") as root:
         assert p.returncode == 0
     resumed = json.loads(cli("verify", vault))
     assert resumed["hash"] == json.loads(cli("replay", vault / "origin", resumed["tick"]))["state"]
+    cli("serve", before, ok=False)  # Valid primary data, stale against a second volume.
+    damaged = root / "bad-book"
+    shutil.copytree(book, damaged)
+    with sqlite3.connect(damaged / "receipts.sqlite") as db:
+        db.execute("UPDATE positions SET stamp=stamp+1 WHERE tick=2")
+    corrupted = root / "no-promotion"
+    shutil.copytree(before, corrupted)
+    del env["GENESIS_RECEIPTS"]
+    cli("recover-copy", corrupted, damaged, ok=False)
+    repair = json.loads(cli("recover-copy", before, book))
+    assert repair["verified"] and repair["tick"] == resumed["tick"]
+    assert repair["hash"] == resumed["hash"] and repair["chain"] == resumed["chain"]
+    assert json.loads(cli("verify", before))["hash"] == resumed["hash"]
+    env["GENESIS_RECEIPTS"] = str(book)
+    cli("serve", before, ok=False)
     path = root / "chain.ndjson"
     cli("export-chain", vault, path)
     assert json.loads(cli("check-chain", vault / "origin", path))["hash"] == resumed["chain"]
@@ -208,5 +229,6 @@ with tempfile.TemporaryDirectory(prefix="genesis-recovery-") as root:
                    "one-writer", "no-reinitialization", "damaged-snapshot", "altered-checksum",
                    "tampered-chain", "SIGKILL", "SIGTERM", "no-catch-up", "restart",
                    "backup", "schema-1-to-3", "low-disk-halt", "replay", "refuses-halted-data",
-                   "receipt-scope", "altered-events", "damaged-trend", "tip-audit"]
+                   "receipt-scope", "altered-events", "damaged-trend", "tip-audit",
+                   "missing-receipts","stale-primary","receipt-corruption","second-volume-recovery","isolated-copy-lock"]
     }, sort_keys=True))

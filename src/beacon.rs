@@ -47,7 +47,7 @@ mod tests {
     #[test]
     fn published_test_vector_and_invalid_round() {
         let mut b=Beacon{round:30000000,signature:"81d2fc112b91932d9e4074a46b88c4dc78149b859660e0673c0bb9bd0caefdc9cc194e83de980441355b8ef44cc7a355".into()};
-        println!("quicknet test vector seed {}", b.verify(30000000).unwrap());
+        assert_eq!(b.verify(30000000).unwrap(), 9247007668549679191);
         assert!(b.verify(30000001).is_err());
         b.round += 1;
         assert!(b.verify(b.round).is_err());

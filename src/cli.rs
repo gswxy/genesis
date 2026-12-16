@@ -8,6 +8,7 @@ const HELP: &str = r#"GENESIS · reproducible digital matter
   genesis health                             check the local observer
   genesis verify DIR                         check the database, snapshots and hash links
   genesis audit-tip DIR                      verify the current checkpoint, replay and two latest links
+  genesis recover-copy COPY RECEIPTS         isolated recovery to the last witnessed commit
   genesis check-archive ORIGIN               reconstruct the initial state and verify the beacon
   genesis check-snapshot FILE                check a snapshot and both inventories
   genesis check-chain ORIGIN FILE.ndjson     verify links against the initial archive
@@ -116,6 +117,10 @@ pub fn command(cmd: &str, a: Vec<String>) -> Result<()> {
             ensure!(a.len() == 3);
             let m = runtime::initial(file(0)?, None, Some((file(1)?, file(2)?)))?;
             println!("{}", serde_json::to_string(&m)?);
+        }
+        "recover-copy" => {
+            ensure!(a.len() == 2);
+            println!("{}", crate::receipts::recover(file(0)?, file(1)?, workers)?)
         }
         "audit-tip" => {
             ensure!(a.len() == 1);

@@ -1,0 +1,43 @@
+name: genesis-local
+services:
+  observer:
+    image: debian:bookworm-slim
+    # Build target/release/genesis in a compatible glibc environment first.
+    # Run the independent init command as the owner of the state directory.
+    user: "${GENESIS_UID:-1000}:${GENESIS_GID:-1000}"
+    init: true
+    read_only: true
+    restart: unless-stopped
+    stop_grace_period: 60s
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    entrypoint: ["/opt/genesis"]
+    command: ["serve","/data"]
+    environment:
+      GENESIS_WORKERS: "8"
+      GENESIS_BIND: "0.0.0.0:19541"
+      GENESIS_RSS_LIMIT_MIB: "1400"
+      GENESIS_DISK_RESERVE_MIB: "2048"
+    ports: ["127.0.0.1:19541:19541"]
+    cpus: 3
+    pids_limit: 72
+    mem_limit: 2g
+    memswap_limit: 2g
+    logging: {driver: json-file, options: {max-size: 5m, max-file: "3"}}
+    tmpfs: ["/tmp:size=32m,mode=1777"]
+    volumes:
+      - type: bind
+        source: ../target/release/genesis
+        target: /opt/genesis
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ../state
+        target: /data
+        bind: {create_host_path: false}
+    healthcheck:
+      test: ["CMD", "/opt/genesis","health"]
+      interval: 30s
+      timeout: 10s
+      retries: 4
+      start_period: 45s

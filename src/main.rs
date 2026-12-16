@@ -19,6 +19,7 @@ mod chain;
 mod cli;
 mod controls;
 mod manifest;
+mod receipts;
 mod runtime;
 mod service;
 mod view;

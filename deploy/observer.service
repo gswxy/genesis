@@ -1,0 +1,30 @@
+[Unit]
+Description=Independent GENESIS observer and single writer
+After=local-fs.target
+RequiresMountsFor=/srv/genesis/state
+ConditionPathExists=/srv/genesis/state/world-id
+
+[Service]
+Type=simple
+User=genesis
+Group=genesis
+WorkingDirectory=/srv/genesis
+ExecStart=/srv/genesis/genesis serve /srv/genesis/state
+Environment=GENESIS_WORKERS=8 GENESIS_DISK_RESERVE_MIB=2048
+CPUQuota=300%
+MemoryMax=2G
+TasksMax=72
+Restart=on-failure
+RestartSec=30
+TimeoutStopSec=60
+NoNewPrivileges=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/srv/genesis/state
+PrivateTmp=true
+PrivateDevices=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

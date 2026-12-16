@@ -1,0 +1,42 @@
+name: Independent history witness
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '37 2 * * *'
+permissions:
+  contents: write
+concurrency:
+  group: genesis-witness
+  cancel-in-progress: false
+jobs:
+  observe:
+    if: github.repository == 'gswxy/genesis' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 28
+    steps:
+      - name: Read approved public tools without storing credentials
+        run: |
+          set -euo pipefail
+          git init -q
+          git remote add origin https://github.com/gswxy/genesis.git
+          git fetch --quiet --depth=1 origin "$GITHUB_SHA"
+          git checkout --quiet --detach "$GITHUB_SHA"
+          test -f publication/world.json
+      - name: Obtain the previous independent receipt
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/witness.py stage
+      - name: Verify downloaded evidence against frozen Rust source
+        run: |
+          set -euo pipefail
+          COMMIT=$(python3 -c 'import json;print(json.load(open("publication/world.json"))["commit"])')
+          [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]]
+          git fetch --quiet --depth=1 origin "$COMMIT"
+          mkdir frozen
+          git archive "$COMMIT" | tar -x -C frozen
+          cargo build --manifest-path frozen/Cargo.toml --release --locked
+          python3 tools/witness.py collect --bin frozen/target/release/genesis
+      - name: Publish once and append the observation branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/witness.py publish

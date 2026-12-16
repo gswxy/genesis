@@ -358,3 +358,28 @@ pub fn verify(folder: &Path) -> Result<(Manifest, Core, Detector)> {
     ensure!(bincode::serialize(&d)? == bincode::serialize(&Detector::default())?);
     Ok((m, c, d))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn plan_rejects_historical_draws_and_changed_declarations() -> Result<()> {
+        let mut p = Plan::independent();
+        p.round = 30000000;
+        p.commit = "01".repeat(20);
+        p.source_sha256 = "ab".repeat(32);
+        let scheduled = p.schedule()?;
+        p.scheduled_utc = utc(scheduled);
+        p.announced_ms = scheduled - 91000;
+        let beacon=Beacon{round:p.round,signature:"81d2fc112b91932d9e4074a46b88c4dc78149b859660e0673c0bb9bd0caefdc9cc194e83de980441355b8ef44cc7a355".into()};
+        assert!(Plan::make(p.commit.clone(), p.source_sha256.clone(), p.round).is_err());
+        assert!(p.validate(&beacon, scheduled - 1).is_err());
+        assert_eq!(p.validate(&beacon, scheduled)?, 9247007668549679191);
+        let mut changed = p.clone();
+        changed.config_sha256 = "a".repeat(64);
+        assert!(changed.validate(&beacon, scheduled).is_err());
+        p.announced_ms = scheduled - 90000;
+        assert!(p.validate(&beacon, scheduled).is_err());
+        Ok(())
+    }
+}

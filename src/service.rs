@@ -198,8 +198,14 @@ fn drive(
         "从已提交的位置开始运行，不补算中断时段。",
     )?;
     let mut last_manual = None;
+    let mirror = std::env::var_os("GENESIS_RECEIPTS").map(PathBuf::from);
     loop {
-        if (disk_free(&s.dir)? >> 20) < free || memory_mib() >= rss {
+        let secondary = mirror
+            .as_deref()
+            .map(disk_free)
+            .transpose()?
+            .unwrap_or(u64::MAX);
+        if (disk_free(&s.dir)?.min(secondary) >> 20) < free || memory_mib() >= rss {
             s.backup("资源达到安全线，保存后停止。")?;
             anyhow::bail!("resource reserve reached")
         }

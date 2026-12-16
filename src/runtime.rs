@@ -42,6 +42,7 @@ pub struct Session {
     pub frame: Value,
     pub samples: archive::Samples,
     pub watermark: Option<PathBuf>,
+    pub mirror: Option<crate::receipts::Mirror>,
     _lock: File,
 }
 pub fn lock(root: &Path) -> Result<File> {
@@ -199,6 +200,13 @@ pub fn initial(
     launch: Option<(&Path, &Path)>,
 ) -> Result<Manifest> {
     let _lock = blank(root)?;
+    let receipts = std::env::var_os("GENESIS_RECEIPTS").map(PathBuf::from);
+    if let Some(path) = &receipts {
+        ensure!(
+            path.is_dir() && fs::read_dir(path)?.next().is_none(),
+            "secondary volume must be empty at creation"
+        );
+    }
     let (plan, b, seed, interval, external) = if let Some((p, file)) = launch {
         ensure!(local.is_none());
         let p: Plan = manifest::read(p)?;
@@ -276,6 +284,10 @@ pub fn initial(
     archive::log(&tx, t, 0, "genesis", "首次创建，无预植符号或个体。")?;
     tx.commit()?;
     atomic(&root.join("world-id"), m.id.as_bytes())?;
+    if let Some(path) = receipts {
+        crate::receipts::Mirror::create(&path, &m, &head)?;
+        atomic(&root.join("requires-receipts"), m.id.as_bytes())?;
+    }
     if let Some(anchor) = external {
         atomic(&anchor.join("world-id"), m.id.as_bytes())?;
         mark(&anchor.join("position.json"), &m, &head)?;
@@ -298,7 +310,8 @@ impl Session {
         if serve {
             require_binding(&dir, &m)?;
             ensure!(
-                !dir.join("halt.json").exists(),
+                !dir.join("halt.json").exists()
+                    && !dir.join("isolated-reconstruction.json").exists(),
                 "halt evidence present, investigate before resuming"
             );
         }
@@ -358,11 +371,23 @@ impl Session {
         );
         frame["points"] = json!(view::points(&c));
         frame["stateHash"] = head.hash.clone().into();
+        let mirror = if serve {
+            let path = std::env::var_os("GENESIS_RECEIPTS").map(PathBuf::from);
+            ensure!(
+                path.is_some() == dir.join("requires-receipts").is_file(),
+                "secondary volume configuration mismatch"
+            );
+            path.map(|p| crate::receipts::Mirror::resume(&p, &m, &head))
+                .transpose()?
+        } else {
+            None
+        };
         if let Some(path) = &watermark {
             mark(path, &m, &head)?;
         }
         Ok(Self {
             samples,
+            mirror,
             watermark,
             dir,
             db,
@@ -457,6 +482,9 @@ impl Session {
             self.link = link
         }
         self.head = next;
+        if let Some(book) = &mut self.mirror {
+            book.append(&self.m, &self.head)?;
+        }
         if let Some(path) = &self.watermark {
             mark(path, &self.m, &self.head)?;
         }
@@ -518,5 +546,100 @@ impl Session {
         json!({"id":self.m.id,"public":self.m.public_origin,"tick":self.head.tick,"hash":self.head.hash,"chain":self.link.hash,
             "checkpoint":self.head.snapshot,"created":self.m.created_utc,"worldSeconds":self.frame["simSeconds"],"elapsedMs":self.head.elapsed,
             "structures":self.c.pages.len(),"ledger":self.c.ledger,"residuals":self.c.ledger.residuals(),"chains":self.d.chains})
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    struct Temporary(PathBuf);
+    impl Temporary {
+        fn new(name: &str) -> Result<Self> {
+            let dir = std::env::temp_dir().join(format!(
+                "genesis-test-{name}-{}-{}",
+                std::process::id(),
+                now_ms()
+            ));
+            fs::create_dir(&dir)?;
+            Ok(Self(dir))
+        }
+    }
+    impl Drop for Temporary {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+    #[test]
+    fn position_rejects_substitution_or_reverse_motion() -> Result<()> {
+        let root = Temporary::new("watermark")?;
+        let m = initial(&root.0, Some((177, 100)), None)?;
+        let db = archive::reader(&root.0)?;
+        let mut h = load_cursor(&db)?;
+        let file = root.0.join("position.json");
+        assert!(check_mark(&file, &m, &h).is_err());
+        mark(&file, &m, &h)?;
+        check_mark(&file, &m, &h)?;
+        let mut other = m.clone();
+        other.id = "different".into();
+        assert!(check_mark(&file, &other, &h).is_err());
+        let hash = h.hash.clone();
+        h.hash = ZERO.into();
+        assert!(check_mark(&file, &m, &h).is_err());
+        h.hash = hash;
+        h.tick = 1;
+        check_mark(&file, &m, &h)?;
+        h.tick = 2;
+        assert!(check_mark(&file, &m, &h).is_err());
+        mark(&file, &m, &h)?;
+        h.tick = 1;
+        assert!(check_mark(&file, &m, &h).is_err());
+        Ok(())
+    }
+    #[test]
+    fn crash_between_primary_and_secondary_can_leave_one_commit() -> Result<()> {
+        let root = Temporary::new("commit")?;
+        let book = Temporary::new("mirror")?;
+        let m = initial(&root.0, Some((545, 100)), None)?;
+        let mut s = Session::open(root.0.clone(), 1, false, true)?;
+        crate::receipts::Mirror::create(&book.0, &m, &s.head)?;
+        s.advance(m.created_ms + 100, 100)?;
+        drop(crate::receipts::Mirror::resume(&book.0, &m, &s.head)?);
+        drop(crate::receipts::Mirror::resume(&book.0, &m, &s.head)?);
+        s.advance(m.created_ms + 200, 200)?;
+        s.advance(m.created_ms + 300, 300)?;
+        assert!(crate::receipts::Mirror::resume(&book.0, &m, &s.head).is_err());
+        Ok(())
+    }
+    #[test]
+    fn maintenance_cannot_erase_early_history_or_permanent_anchors() -> Result<()> {
+        let root = Temporary::new("retention")?;
+        initial(&root.0, Some((777, 100)), None)?;
+        let mut s = Session::open(root.0.clone(), 2, false, true)?;
+        for i in 1..=12 {
+            s.advance(s.m.created_ms + i * 86400000, i * 100)?;
+            s.backup("retention test")?;
+        }
+        let count = |s: &Session| {
+            s.db.query_row(
+                "SELECT count(*) FROM snapshots WHERE permanent=1",
+                [],
+                |r| r.get::<_, u64>(0),
+            )
+        };
+        let first = count(&s)?;
+        s.head.stamp += 100 * 86400000;
+        s.prune()?;
+        assert_eq!(count(&s)?, first);
+        assert!(checkpoint(&s.dir, 0).exists());
+        assert!(checkpoint(&s.dir, s.head.snapshot).exists());
+        assert_eq!(
+            s.db.query_row(
+                "SELECT count(*) FROM snapshots WHERE permanent=0",
+                [],
+                |r| r.get::<_, u64>(0)
+            )?,
+            4
+        );
+        Ok(())
     }
 }
