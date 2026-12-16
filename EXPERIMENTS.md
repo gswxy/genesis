@@ -128,3 +128,21 @@ In [a paired test](src/tests.rs) two instances with different prior exposures ha
 The [qualification record](validation/qualification.json) lists the 15 Rust tests and the 28 black-box checks on the release candidate. The [recovery procedure](RECOVERY.md) and [benchmarks](BENCHMARKS.md) give limits and failure cases. A rebuild of the original baseline reproduced all 134 primary rows except for execution time. The final verifier regenerated all 140 v2 trajectories and compared all 5,782 window records and 5,021 prefix files byte for byte. A local session interruption during that second comparison required restarting the unfinished comparisons, using the existing input list. No replacement seed was drawn.
 
 The integrated site was tested through a separate gateway with an isolated data volume. Desktop and touch-emulated Chrome checks covered rotation, pinch, surface and structure detail, sensing, closed and extant families, recent changes, earlier and later frames, bookmarks, interruption, cached observation, reconnection, day and night styles and return navigation. The site suite passed 121 tests. The operational bridge rejected missing authorization, wrong origin and rate changes. Its isolated checks covered replay, a checkpoint, cooldown and a restored backup receipt. The 18 public GET paths were checked against the [schema](docs/openapi.json) using the final binary. The standalone Compose deployment ran with a compatible local Debian-based runtime and the embedded HTML matched the distributed file. Browser emulation is not a test of every physical handset.
+
+## Resume an offline comparison
+
+[The replay queue](tools/replay_queue.py) accepts trusted, sealed start/end pairs on a separate machine or offline working directory. The example uses the two published intervals above. No schedules are installed. A worker can only check, replay or compare local files. Its input plan pins the executable, endpoints and step size. The online writer does not read this queue.
+
+```bash
+q=tools/replay_queue.py
+python3 "$q" init comparison review-examples/controlled-{start,end}.bin \
+  review-examples/unseeded-{start,end}.bin --chunk 32
+python3 "$q" run comparison --chunks 1
+python3 "$q" pause comparison
+python3 "$q" status comparison
+python3 "$q" resume comparison
+```
+
+Each invocation takes an exclusive owner lock. Pause is cooperative between chunks. For long jobs repeat `run` while the status remains `resumable`. Use `resume` after a pause or resolved interruption. An atomic progress file records each verified chunk and completed interval. Restarting may repeat the last uncommitted chunk. A checksum or endpoint mismatch stops review. Preserve the failure record and compare against a trusted copy. The CLI compares both the core and detector. The [smoke test](tools/smoke.py) covers two overlapping jobs, pausing, a damaged checkpoint, recovery of that test file and completion.
+
+Limits are 32 pairs, 256 MiB total input, 64 MiB per snapshot, 16,384 steps per pair, 512 per chunk, at most 256 chunks per invocation, two worker threads, a 2 GiB address-space ceiling per child and 180 seconds per subprocess by default. Run in a disposable directory under an unprivileged account. The queue assumes trusted local control files. A checkpoint comparison verifies agreement between endpoints. Use `review` separately for causal tests.

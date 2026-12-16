@@ -128,3 +128,21 @@ python3 tools/check_trials.py trials
 [工程验证记录](validation/qualification.json)列出发行候选程序通过的 15 项 Rust 测试和 28 项黑盒检查。范围与失败情形见[恢复说明](RECOVERY.zh-CN.md)和[基准测试](BENCHMARKS.zh-CN.md)。重新构建初始基线后，134 轮原始记录除耗时外逐字段相同。最终验证程序重建全部 140 条第二版轨迹，5,782 条窗口记录和 5,021 份前态文件逐字节相符。第二次比对期间本地会话曾中断，按原输入清单重新启动未完成的比对，没有替换种子。
 
 主站集成在独立网关和隔离数据卷上验收。桌面和触控模拟 Chrome 覆盖旋转、双指缩放、地表与结构详情、感知、终止和现存家族、上次访问变化、前后帧、收藏、断线、缓存、重连、日夜模式和返回导航。主站 121 项测试通过。运维入口拒绝无鉴权、来源不符及调速请求，隔离测试覆盖重放、保存快照、冷却和异卷恢复回执。最终二进制的 18 条公共 GET 路径均通过[规范](docs/openapi.json)检查。独立 Compose 示例实测使用兼容的本地 Debian 运行镜像，内嵌网页与分发文件相符。触控模拟不能代替所有实体手机测试。
+
+## 续跑离线复核
+
+[回放队列](tools/replay_queue.py)在独立机器或离线工作目录中读取可信的成对封存快照。以下示例沿用前述两个已发布区间。工具不会安装计划任务。工作进程只可检查、回放和比较本地文件。输入计划锁定程序、起止状态和分段步长。线上写入进程不读取这个队列。
+
+```bash
+q=tools/replay_queue.py
+python3 "$q" init comparison review-examples/controlled-{start,end}.bin \
+  review-examples/unseeded-{start,end}.bin --chunk 32
+python3 "$q" run comparison --chunks 1
+python3 "$q" pause comparison
+python3 "$q" status comparison
+python3 "$q" resume comparison
+```
+
+每轮执行取得独占锁，在分段边界响应暂停。长任务状态仍为 `resumable` 时，可再次执行 `run`。暂停或处理故障后执行 `resume`。每段复核及每个区间的结果原子写入进度文件。重新启动可能重算最后一个尚未提交的分段。校验失败或终点不一致会停止复核，应保留故障记录并与可信副本对照。工具同时比较核心和分类器。[冒烟测试](tools/smoke.py)覆盖两个重叠任务、暂停、检查点损坏、测试文件修复和最终完成。
+
+上限为 32 对快照、输入合计 256 MiB、单个快照 64 MiB、每对 16,384 步、每段 512 步、每轮最多 256 段。子进程使用两个计算线程，地址空间上限 2 GiB，默认超时 180 秒。使用低权限账号在独立临时目录执行。队列假定本地控制文件可信。端点一致性与因果检验分别处理，后者另用 `review`。
