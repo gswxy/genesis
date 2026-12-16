@@ -1,4 +1,4 @@
-//! Closed integer lattice for offline qualification. No import path, network
+//! Integer lattice shared by validation, replay and publication. No network
 //! client, production credential, server or reference to the origin database.
 use anyhow::{ensure, Result};
 use serde::{Deserialize, Serialize};
@@ -11,11 +11,12 @@ mod settlement;
 #[cfg(test)]
 mod tests;
 pub use dynamics::{Execution, Intervention, Run};
-pub const RULES: &str = "finite-ports-1";
+pub const RULES: &str = "finite-ports-2";
 pub const SLOTS: u8 = 16;
 pub const FIXTURE: [u8; 8] = [1, 2, 3, 4, 5, 7, 11, 9];
-pub const SEEDS: [u64; 6] = [
-    0x243f6a88, 0x85a308d3, 0x13198a2e, 0x03707344, 0xa4093822, 0x299f31d0,
+pub const SEEDS: [u64; 12] = [
+    0x243f6a88, 0x85a308d3, 0x13198a2e, 0x03707344, 0xa4093822, 0x299f31d0, 0x082efa98, 0xec4e6c89,
+    0x452821e6, 0x38d01377, 0xbe5466cf, 0x34e90c6c,
 ];
 
 /// Stateless per-address streams. No observation can draw from a later decision.
@@ -299,6 +300,12 @@ impl Core {
             3 if x > 0 => Some(p - 1),
             _ => None,
         }
+    }
+    /// One visit in each 16-step cycle. Offset neighboring rows instead of
+    /// coupling all environmental visits to the same longitude.
+    fn visiting(&self, t: u64, block: usize) -> usize {
+        let row = block * 16 / self.side;
+        block * 16 + ((t as usize + row * 5) & 15)
     }
     pub fn sun(&self, t: u64, p: usize) -> u16 {
         let phase = ((t + (256 * (p % self.side) / self.side) as u64) & 255) as u16;

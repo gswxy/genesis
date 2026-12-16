@@ -12,9 +12,13 @@ use std::{
     time::Instant,
 };
 mod bench;
+mod controls;
 fn main() -> Result<()> {
     let mut a = std::env::args().skip(1);
     let cmd = a.next().unwrap_or_default();
+    if cmd == "challenge" {
+        return controls::check(a.collect());
+    }
     let root = PathBuf::from(
         a.next()
             .ok_or_else(|| anyhow::anyhow!("use controlled|unseeded|bench OUTPUT"))?,
@@ -96,9 +100,7 @@ fn single(root: &Path, arm: &str, seed: u64, e: &mut Execution) -> Result<Value>
     let mut audits = Vec::new();
     let mut peak = 0;
     let mut window = false;
-    if !unseeded {
-        persistence::commit(&path("start.bin"), &core, &det)?;
-    }
+    persistence::commit(&path("start.bin"), &core, &det)?;
     for _ in 0..steps {
         if start.elapsed().as_secs() >= 720 {
             break;
@@ -143,7 +145,7 @@ fn single(root: &Path, arm: &str, seed: u64, e: &mut Execution) -> Result<Value>
         )?,
     )?;
     let mut replayed = false;
-    if !unseeded && window {
+    if window {
         let (mut replay, mut classifier) = persistence::restore(&fs::read(path("start.bin"))?)?;
         let mut alt = Execution::new(1)?;
         alt.reverse = true;

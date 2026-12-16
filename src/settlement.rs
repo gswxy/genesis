@@ -106,7 +106,8 @@ impl Core {
             c.power += accepted;
             self.ledger.heat += (v.charge - accepted) as u64;
         }
-        for i in (t as usize % 16..self.cells.len()).step_by(16) {
+        for block in 0..self.cells.len() / 16 {
+            let i = self.visiting(t, block);
             undo.mark(self, i);
             self.weather(i, t);
         }
@@ -328,6 +329,7 @@ impl Core {
             }
             Task::Append => {
                 if test == Intervention::Disconnect
+                    || test == Intervention::BlockSource(a.id)
                     || obstacle
                     || a.source.is_some()
                     || a.power < 2

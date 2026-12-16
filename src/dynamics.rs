@@ -7,6 +7,7 @@ pub enum Intervention {
     #[default]
     Normal,
     Disconnect,
+    BlockSource(u64),
 }
 pub struct Execution {
     pub pool: rayon::ThreadPool,
@@ -86,7 +87,7 @@ impl Core {
         let mut task = None;
         let mut decoded = None;
         // Surface contact is driven by aperture geometry and stored power.
-        let aperture = 1 + b.has(7) as u16 * 3 + b.has(11) as u16;
+        let aperture = 3 + b.has(7) as u16 * 2 + b.has(11) as u16;
         let intake = (128 - b.power).min(aperture).min(field.power);
         b.power += intake;
         let seal = b.has(11);
@@ -144,22 +145,40 @@ impl Core {
                 7 => issue(Task::Relay),
                 8 => issue(Task::Send),
                 9 => {
-                    // No coordinates or remote state. A paid receptor samples
-                    // a single oriented field. A retained value is local.
+                    // An oriented receptor pays separately for every sample.
+                    // Occlusion and range are physical, never semantic labels.
+                    let mut range = 1u8;
+                    while range < 4 && range < b.len && b.symbol((a.pc + range) % b.len) == 9 {
+                        range += 1
+                    }
                     if b.power > 0 {
-                        b.power -= 1;
-                        heat += 1;
                         b.earlier = b.sensor;
-                        b.sensor = reach
-                            .map(|q| {
-                                let c = &self.cells[q];
-                                (c.signal as u32
-                                    + c.trail as u32
-                                    + c.loose.min(32)
-                                    + c.power as u32 / 4)
-                                    .min(255) as u8
-                            })
-                            .unwrap_or(0);
+                        let mut value = 0u32;
+                        let mut pos = p;
+                        for r in 1..=range {
+                            if b.power == 0 {
+                                break;
+                            }
+                            b.power -= 1;
+                            heat += 1;
+                            let Some(q) = self.neighbor(pos, b.facing) else {
+                                break;
+                            };
+                            let c = &self.cells[q];
+                            if c.height.abs_diff(field.height) > 108 || c.fixed >= 8 {
+                                break;
+                            }
+                            value += (c.signal as u32
+                                + c.trail as u32
+                                + c.loose.min(32)
+                                + c.power as u32 / 4)
+                                / (r as u32).pow(2);
+                            if self.pages.contains_key(&q) {
+                                break;
+                            }
+                            pos = q;
+                        }
+                        b.sensor = value.min(255) as u8;
                     }
                 }
                 10 => {
@@ -180,9 +199,7 @@ impl Core {
                         let change = b.sensor as i16 - b.earlier as i16;
                         b.coupling =
                             (b.coupling + change.signum() * b.memory.signum()).clamp(-96, 96);
-                        b.memory = ((b.memory * 3 + (b.sensor as i16 - 64) * b.coupling.signum())
-                            / 4)
-                        .clamp(-128, 127);
+                        b.memory = ((b.memory * 3 + (b.sensor as i16 - 64)) / 4).clamp(-128, 127);
                     }
                 }
                 _ => unreachable!(),
@@ -219,12 +236,17 @@ impl Core {
                         .with_min_len(128)
                         .filter_map(|j| {
                             let i = if execution.reverse { n - 1 - j } else { j };
-                            let p = i * 16 + (t as usize & 15);
+                            let p = self.visiting(t, i);
                             let c = &self.cells[p];
                             let hash = noise(self.seed, t, p, 1);
                             // Material can bind in the absence of an emitter. Random
                             // input is one uniformly distributed nibble per contact.
-                            if (hash & 0xffff) == 0 && c.loose > 0 && c.power >= 8 && c.fluid > 1 {
+                            let surface = (hash & 7) == 0 && self.pages.contains_key(&p);
+                            if ((hash & 4095) == 0 || surface)
+                                && c.loose > 0
+                                && c.power >= 8
+                                && c.fluid > 1
+                            {
                                 return Some(self.request(
                                     p,
                                     p,
