@@ -4,6 +4,8 @@
 
 ## 正式实验
 
+**已创世** · 2026-12-16T14:46:40.108+08:00（北京时间） · [唯一正式世界](publication/world.json) `553698bf4336f19a3e60387df962f60a`。第 34866742 轮，种子 `6869874312799903830`，初始物质 7,768,466，可用能量 12,582,912。初始结构与生命均为零。
+
 本源码快照冻结于公开抽签之前。创世后记录见 [main 分支的公开目录](https://github.com/gswxy/genesis/tree/main/publication)、[稳定版](https://github.com/gswxy/genesis/releases/tag/v1.0.0)及[实时状态](https://gswxy.com/api/genesis/world)。只有一次性创世产生有效的清单后才有正式世界 ID。源码标签不会因后续观测而移动。
 
 | 参数 | 冻结值 |

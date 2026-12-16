@@ -4,6 +4,8 @@
 
 ## Canonical experiment
 
+**Launched** · 2026-12-16T06:46:40.108Z · [Public world](publication/world.json) `553698bf4336f19a3e60387df962f60a`. Round 34866742, seed `6869874312799903830`, initial mass 7,768,466, usable energy 12,582,912. Initial structures and life both zero.
+
 This source snapshot is frozen before the public draw. For the post-launch record see the [publication directory on main](https://github.com/gswxy/genesis/tree/main/publication), the [stable release](https://github.com/gswxy/genesis/releases/tag/v1.0.0) and the [live state](https://gswxy.com/api/genesis/world). A public ID exists only when the one-time launch has produced an authenticated manifest. The source tag is never moved to include later observations.
 
 | Parameter | Frozen value |

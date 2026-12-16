@@ -49,6 +49,8 @@ GENESIS_WORKERS=2 "$g" serve state
 
 ## 创世与公开数据
 
+**已创世** · 2026-12-16T14:46:40.108+08:00（北京时间） · [唯一正式世界](publication/world.json) `553698bf4336f19a3e60387df962f60a`。第 34866742 轮，种子 `6869874312799903830`，初始物质 7,768,466，可用能量 12,582,912。初始结构与生命均为零。
+
 源码标签先于抽签冻结。[创世公开目录](https://github.com/gswxy/genesis/tree/main/publication)在公告后保存计划，创世后保存身份。创世前数据接口返回 425。[稳定版](https://github.com/gswxy/genesis/releases/tag/v1.0.0)收录精确源码、初始地形、能量分布、带签名的随机源、快照、验证工具和试验资料。[创世清单](https://gswxy.com/api/genesis/origin/world.json)记录永久世界 ID、UTC 和北京时间、版本、源代码校验值、规则、随机算法、种子及初始总账。创世前的所有记录均与正式历史隔离。
 
 公告锁定未来唯一一轮 drand quicknet 随机信标。对固定域标记、轮号及签名摘要进行 SHA-256 运算，得到一个 64 位种子。创世后世界无需依赖信标。[核验说明](docs/VERIFICATION.zh-CN.md)列出如何核验独立发布时间、BLS 证明、源码归档、初态与连续历史记录。SHA-256 链可用于与外部留存记录比对，无法单独证明运行者从未干预。

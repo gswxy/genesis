@@ -49,6 +49,8 @@ Open the [local viewer](http://127.0.0.1:19541/). End the service with Ctrl+C. R
 
 ## Genesis and public data
 
+**Launched** · 2026-12-16T06:46:40.108Z · [Public world](publication/world.json) `553698bf4336f19a3e60387df962f60a`. Round 34866742, seed `6869874312799903830`, initial mass 7,768,466, usable energy 12,582,912. Initial structures and life both zero.
+
 The source tag is frozen before the draw. [The launch archive](https://github.com/gswxy/genesis/tree/main/publication) holds the plan once announced and the identity once born. Before launch the data service returns 425. The [stable release](https://github.com/gswxy/genesis/releases/tag/v1.0.0) packages the exact source, initial terrain, energy distribution, signed randomness, snapshot, verification tools and test artifacts. The [manifest](https://gswxy.com/api/genesis/origin/world.json) records the immutable world ID, UTC and Beijing dates, release, source hash, rules, RNG, seed and original ledger. No pre-launch record forms part of this history.
 
 The announced plan commits to a single future drand quicknet round. SHA-256 over a fixed domain, round number and signature digest yields one 64-bit seed. Once launched, the world can run without the beacon. [Verification instructions](docs/VERIFICATION.md) explain how to check the independent publication time, BLS proof, source tar, initial state and consecutive history links. SHA-256 links support comparison against a retained reference. They cannot establish that the operator never intervened.
