@@ -7,6 +7,7 @@ const HELP: &str = r#"GENESIS · reproducible digital matter
   genesis serve DIR                          advance continuously and serve observation data
   genesis health                             check the local observer
   genesis verify DIR                         check the database, snapshots and hash links
+  genesis audit-tip DIR                      verify the current checkpoint, replay and two latest links
   genesis check-archive ORIGIN               reconstruct the initial state and verify the beacon
   genesis check-snapshot FILE                check a snapshot and both inventories
   genesis check-chain ORIGIN FILE.ndjson     verify links against the initial archive
@@ -20,6 +21,7 @@ const HELP: &str = r#"GENESIS · reproducible digital matter
   genesis unseeded NEW_DIR                   run 12 pre-registered trials
   genesis challenge RUNS NEW_DIR             replay first witnesses with causal controls
   genesis verify-variation RUNS NEW_DIR      reproduce all outcomes and test first inherited edit
+  genesis all-windows RUNS NEW_DIR [SEED]    reconstruct all two-transfer windows and run controls
   genesis bench NEW_DIR CASE SIDE WORKERS PLACEMENT
   genesis fingerprint                        print the rule and configuration digests
   genesis plan COMMIT SOURCE_SHA256 ROUND NEW_FILE
@@ -114,6 +116,11 @@ pub fn command(cmd: &str, a: Vec<String>) -> Result<()> {
             ensure!(a.len() == 3);
             let m = runtime::initial(file(0)?, None, Some((file(1)?, file(2)?)))?;
             println!("{}", serde_json::to_string(&m)?);
+        }
+        "audit-tip" => {
+            ensure!(a.len() == 1);
+            let w = Session::open(file(0)?.into(), workers, false, false)?;
+            println!("{}", w.report())
         }
         "verify" => {
             let w = Session::open(file(0)?.into(), workers, false, true)?;

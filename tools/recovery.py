@@ -84,9 +84,13 @@ with tempfile.TemporaryDirectory(prefix="genesis-recovery-") as root:
     secret = root / "ops.key"
     secret.write_text(key)
     env["GENESIS_KEY_FILE"] = str(secret)
+    report = root / "backup.json"
+    env["GENESIS_BACKUP_STATUS"] = str(report)
     cli("serve", vault, ok=False)
     assert not vault.exists()
     source = json.loads(cli("init", vault, 331, 90))
+    report.write_text(json.dumps(dict(id=source["id"], tick=0, verifiedMs=source["createdMs"],
+                                      hash=source["initialHash"], note="must-not-be-forwarded")))
     assert source["initialStructures"] == 0 and not source["publicOrigin"]
     cli("init", vault, 332, 90, ok=False)
     cli("serve", vault, ok=False, GENESIS_PLAN_SHA256="0" * 64)
@@ -118,8 +122,12 @@ with tempfile.TemporaryDirectory(prefix="genesis-recovery-") as root:
         assert request(admin, {"action": "checkpoint"}, key)["ok"]
         assert not request(admin, {"action": "checkpoint"}, key)["ok"]
         assert request(admin, {"action": "status"}, key)["residuals"] == [0, 0]
+        receipt = request(admin, {"action": "status"}, key)["backup"]
+        assert receipt["hash"] == source["initialHash"] and "note" not in receipt
+        report.write_text(json.dumps(dict(id="another-world")))
         frame = wait_step(39)
         target = frame["points"][0][0]
+        assert request(admin, {"action": "status"}, key)["backup"] is None
         desc = request(api + "structure/" + str(target))
         assert desc["id"] == target
         assert request(api + "family/" + str(desc["family"]))["members"]
@@ -144,6 +152,19 @@ with tempfile.TemporaryDirectory(prefix="genesis-recovery-") as root:
         db.executescript("DROP TABLE samples;DROP TABLE maintenance;PRAGMA user_version=1;")
     migrated = json.loads(cli("verify", backup, GENESIS_WORKERS="8"))
     assert migrated == killed
+    assert json.loads(cli("audit-tip", backup))["hash"] == killed["hash"]
+    with sqlite3.connect(backup / "timeline.sqlite") as db:
+        entry = db.execute("SELECT events FROM entries WHERE tick=0").fetchone()[0]
+        db.execute("UPDATE entries SET events='[]' WHERE tick=0")
+    cli("verify", backup, ok=False)
+    with sqlite3.connect(backup / "timeline.sqlite") as db:
+        db.execute("UPDATE entries SET events=? WHERE tick=0", [entry])
+        trend = db.execute("SELECT frame FROM trend WHERE tick=0").fetchone()[0]
+        db.execute("UPDATE trend SET frame=x'FF' WHERE tick=0")
+    cli("verify", backup, ok=False)
+    with sqlite3.connect(backup / "timeline.sqlite") as db:
+        db.execute("UPDATE trend SET frame=? WHERE tick=0", [trend])
+    assert json.loads(cli("verify", backup)) == killed
     time.sleep(.36)
     p = start()
     try:
@@ -186,5 +207,6 @@ with tempfile.TemporaryDirectory(prefix="genesis-recovery-") as root:
         "checks": ["reader-only", "authentication", "wrong-volume", "missing-volume",
                    "one-writer", "no-reinitialization", "damaged-snapshot", "altered-checksum",
                    "tampered-chain", "SIGKILL", "SIGTERM", "no-catch-up", "restart",
-                   "backup", "schema-1-to-3", "low-disk-halt", "replay", "refuses-halted-data"]
+                   "backup", "schema-1-to-3", "low-disk-halt", "replay", "refuses-halted-data",
+                   "receipt-scope", "altered-events", "damaged-trend", "tip-audit"]
     }, sort_keys=True))

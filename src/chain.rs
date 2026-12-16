@@ -8,6 +8,7 @@ use crate::{
 use anyhow::{ensure, Result};
 use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use std::{
     io::{BufRead, BufReader},
     path::Path,
@@ -41,7 +42,7 @@ impl Link {
         let hash = hex_sha(serde_json::to_vec(&payload)?);
         Ok(Self { payload, hash })
     }
-    pub fn check(&self, m: &Manifest, previous: Option<&Link>) -> Result<()> {
+    fn check_payload(&self, m: &Manifest) -> Result<()> {
         let p = &self.payload;
         ensure!(
             self.hash == hex_sha(serde_json::to_vec(p)?),
@@ -51,20 +52,39 @@ impl Link {
             p.world_id == m.id
                 && p.fingerprint == m.rule_fingerprint
                 && p.rules == m.rules
-                && p.world_ms == p.tick.checked_mul(STEP_MS).unwrap_or(0),
+                && Some(p.world_ms) == p.tick.checked_mul(STEP_MS)
+                && p.inventory[0] == m.initial_mass
+                && p.inventory[1] >= 0
+                && p.real_ms >= m.created_ms
+                && p.structure_count <= (m.side * m.side) as u64
+                && p.state.len() == 64
+                && hex::decode(&p.state).is_ok()
+                && (p.tick.is_multiple_of(64) || !p.events.is_empty()),
             "wrong world or time"
         );
+        Ok(())
+    }
+    pub fn check(&self, m: &Manifest, previous: Option<&Link>) -> Result<()> {
+        self.check_payload(m)?;
+        let p = &self.payload;
         if let Some(old) = previous {
             ensure!(
                 p.previous == old.hash
                     && p.tick > old.payload.tick
+                    && p.tick <= (old.payload.tick / 64 + 1) * 64
                     && p.running_ms >= old.payload.running_ms
                     && p.real_ms >= old.payload.real_ms,
                 "discontinuous chain"
             );
         } else {
             ensure!(
-                p.previous == ZERO && p.tick == 0 && p.state == m.initial_hash,
+                p.previous == ZERO
+                    && p.tick == 0
+                    && p.state == m.initial_hash
+                    && p.running_ms == 0
+                    && p.real_ms == m.created_ms
+                    && p.inventory[1] == m.initial_energy
+                    && p.structure_count == 0,
                 "wrong first record"
             );
         }
@@ -89,18 +109,56 @@ pub fn check_file(path: &Path, m: &Manifest) -> Result<Link> {
 }
 pub fn check_db(db: &Connection, m: &Manifest, full: bool) -> Result<Link> {
     let sql = if full {
-        "SELECT record FROM links ORDER BY tick"
+        "SELECT tick,record FROM links ORDER BY tick"
     } else {
-        "SELECT record FROM (SELECT tick,record FROM links ORDER BY tick DESC LIMIT 2) ORDER BY tick"
+        "SELECT tick,record FROM (SELECT tick,record FROM links ORDER BY tick DESC LIMIT 2) ORDER BY tick"
     };
     let mut q = db.prepare(sql)?;
+    let mut source = db.prepare("SELECT t.frame,COALESCE(e.events,'[]') FROM trend t LEFT JOIN entries e USING(tick) WHERE t.tick=?")?;
     let mut last = None;
-    for row in q.query_map([], |r| r.get::<_, String>(0))? {
-        let next: Link = serde_json::from_str(&row?)?;
+    for row in q.query_map([], |r| Ok((r.get::<_, u64>(0)?, r.get::<_, String>(1)?)))? {
+        let (at, raw) = row?;
+        let next: Link = serde_json::from_str(&raw)?;
+        let p = &next.payload;
+        ensure!(at == p.tick, "record stored under wrong step");
         if full || next.payload.tick == 0 || last.is_some() {
             next.check(m, last.as_ref())?;
+        } else {
+            next.check_payload(m)?;
         }
+        let (compressed, text): (Vec<u8>, String) =
+            source.query_row([at], |r| Ok((r.get(0)?, r.get(1)?)))?;
+        let events: Vec<Value> = serde_json::from_str(&text)?;
+        ensure!(
+            events.len() == p.events.len()
+                && events
+                    .iter()
+                    .zip(&p.events)
+                    .all(|(e, name)| e["tick"] == at && e["kind"] == name.as_str())
+                && hex_sha(serde_json::to_vec(&events)?) == p.event_digest,
+            "event digest mismatch at {at}"
+        );
+        let v = crate::archive::unpack(&compressed)?;
+        ensure!(
+            v["tick"] == at
+                && v["worldId"] == m.id
+                && v["chain"] == next.hash
+                && v["chainStep"] == at
+                && v["stateHash"] == p.state
+                && v["elapsedMs"] == p.running_ms
+                && v["updatedMs"] == p.real_ms
+                && v["structures"] == p.structure_count
+                && v["ledger"]["mass"] == p.inventory[0]
+                && v["ledger"]["stock"]["energy"] == p.inventory[1]
+                && v["residual"] == serde_json::json!([0, 0]),
+            "trend mismatch at {at}"
+        );
         last = Some(next)
+    }
+    if full {
+        ensure!(!db.query_row("SELECT EXISTS(SELECT 1 FROM entries e LEFT JOIN links l USING(tick) WHERE l.tick IS NULL)
+            OR EXISTS(SELECT 1 FROM trend t LEFT JOIN links l USING(tick) WHERE l.tick IS NULL)",[],|r|r.get::<_,bool>(0))?,
+            "orphan history record");
     }
     last.ok_or_else(|| anyhow::anyhow!("empty chain"))
 }

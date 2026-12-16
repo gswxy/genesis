@@ -322,7 +322,7 @@ pub async fn serve(dir: PathBuf, workers: usize) -> Result<()> {
         .layer(CompressionLayer::new())
         .with_state(app);
     let (done, rx) = oneshot::channel();
-    let http = tokio::spawn(async move {
+    let mut http = tokio::spawn(async move {
         axum::serve(listener, api)
             .with_graceful_shutdown(async {
                 let _ = rx.await;
@@ -335,6 +335,12 @@ pub async fn serve(dir: PathBuf, workers: usize) -> Result<()> {
             .unwrap_or_else(|_| Err(anyhow::anyhow!("world owner failed")))
     });
     let finish = tokio::select! {
+        stopped=&mut http=>{
+            let _=stop.send(Request::Stop);
+            result.await??;
+            stopped??;
+            anyhow::bail!("observer ended unexpectedly")
+        }
         r=&mut result=>r?,
         _=shutdown()=>{
             let _=stop.send(Request::Stop);

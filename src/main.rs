@@ -22,9 +22,13 @@ mod manifest;
 mod runtime;
 mod service;
 mod view;
+mod windows;
 fn main() -> Result<()> {
     let mut a = std::env::args().skip(1);
     let cmd = a.next().unwrap_or_default();
+    if cmd == "all-windows" {
+        return windows::audit(a.collect());
+    }
     if cmd == "challenge" || cmd == "verify-variation" {
         return controls::check(a.collect(), cmd == "verify-variation");
     }

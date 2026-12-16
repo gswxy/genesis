@@ -313,6 +313,9 @@ pub fn verify(folder: &Path) -> Result<(Manifest, Core, Detector)> {
             && m.source_sha256 == p.source_sha256
             && m.release == p.version
             && m.round == p.round
+            && m.classifier == CLASSIFIER
+            && m.source == TOOLS
+            && m.rng == "counter-addressed SplitMix64 mixer v1"
     );
     ensure!(
         m.id == identity(m.created_ms, &m.plan_sha256, &m.initial_hash)
@@ -326,7 +329,12 @@ pub fn verify(folder: &Path) -> Result<(Manifest, Core, Detector)> {
             "seed mismatch"
         );
     } else {
-        ensure!(b.is_none() && m.round == 0 && (50..=3600000).contains(&m.step_real_ms))
+        ensure!(
+            b.is_none()
+                && m.round == 0
+                && (50..=3600000).contains(&m.step_real_ms)
+                && serde_json::to_vec(&p)? == serde_json::to_vec(&Plan::independent())?
+        )
     }
     let raw = fs::read(folder.join("initial.bin"))?;
     let (c, d) = persistence::restore(&raw)?;

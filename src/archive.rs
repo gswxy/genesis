@@ -150,6 +150,23 @@ pub fn record(tx: &Transaction<'_>, c: &Core, d: &Detector, step: &Run) -> Resul
                     depth
                 ])?;
                 parents.execute(params![root, t, t])?;
+                if m.source != 0 && m.original != m.written {
+                    sql.execute(params![m.id, t, 7, m.written])?;
+                }
+            }
+            // Local additions and transcription errors can change what
+            // the first transfer left behind. Do not invent another parent.
+            Change::Write(m) if m.source == 0 => {
+                sql.execute(params![m.id, t, 5, m.written])?;
+            }
+            Change::Write(m) if m.original != m.written => {
+                sql.execute(params![m.id, t, 7, m.written])?;
+            }
+            Change::Damage(id) => {
+                sql.execute(params![id, t, 6, 0])?;
+            }
+            Change::Release { source, id } => {
+                sql.execute(params![id, t, 8, source])?;
             }
             Change::Sleep(id) => {
                 sql.execute(params![id, t, 1, 0])?;

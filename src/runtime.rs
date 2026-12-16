@@ -313,7 +313,12 @@ impl Session {
         };
         let link = chain::check_db(&db, &m, full)?;
         ensure!(
-            link.hash == head.tip && link.payload.tick <= head.tick,
+            link.hash == head.tip
+                && link.payload.tick <= head.tick
+                && head.tick - link.payload.tick < 64
+                && (head.tick != link.payload.tick || head.hash == link.payload.state)
+                && head.snapshot <= head.tick
+                && head.tick - head.snapshot <= 160,
             "history tip mismatch"
         );
         let hash: String = db.query_row(

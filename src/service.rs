@@ -78,6 +78,26 @@ fn limit(name: &str, default: u64) -> Result<u64> {
     ensure!((32..=16_777_216).contains(&value), "invalid resource limit");
     Ok(value)
 }
+// Reports are mounted read-only. Never relay arbitrary text, local paths
+// or identifiers from an operator's environment over the admin bridge.
+fn receipt(s: &Session) -> Option<Value> {
+    let path = PathBuf::from(std::env::var_os("GENESIS_BACKUP_STATUS")?);
+    if fs::metadata(&path).ok()?.len() > 4096 {
+        return None;
+    }
+    let r: Value = manifest::read(&path).ok()?;
+    let at = r["tick"].as_u64()?;
+    let verified = r["verifiedMs"].as_u64()?;
+    let state = r["hash"].as_str()?;
+    (r["id"] == s.m.id
+        && at <= s.head.tick
+        && verified >= s.m.created_ms
+        && verified <= now_ms()
+        && state.len() == 64
+        && hex::decode(state).is_ok()
+        && (at != s.head.tick || state == s.head.hash))
+        .then(|| json!({"tick":at,"verifiedMs":verified,"hash":state}))
+}
 fn publish(s: &Session, old: Option<&Page>, cost: u64) -> Result<Arc<Page>> {
     let t = s.c.tick;
     let ttl = if cost.saturating_mul(10) > s.m.step_real_ms * 7 {
@@ -101,6 +121,7 @@ fn publish(s: &Session, old: Option<&Page>, cost: u64) -> Result<Arc<Page>> {
     admin["journalBytes"] = fs::metadata(s.dir.join("timeline.sqlite"))?.len().into();
     admin["snapshotMs"] = s.head.last_saved.into();
     admin["clock"] = summary.clone();
+    admin["backup"] = receipt(s).into();
     Ok(Arc::new(Page {
         core: s.c.clone(),
         samples: s.samples.clone(),
