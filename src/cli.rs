@@ -23,6 +23,7 @@ const HELP: &str = r#"GENESIS · reproducible digital matter
   genesis challenge RUNS NEW_DIR             replay first witnesses with causal controls
   genesis verify-variation RUNS NEW_DIR      reproduce all outcomes and test first inherited edit
   genesis all-windows RUNS NEW_DIR [SEED]    reconstruct all two-transfer windows and run controls
+  genesis review START.bin END.bin NEW_DIR  replay and challenge a sealed interval offline
   genesis bench NEW_DIR CASE SIDE WORKERS PLACEMENT
   genesis fingerprint                        print the rule and configuration digests
   genesis plan COMMIT SOURCE_SHA256 ROUND NEW_FILE
@@ -180,6 +181,10 @@ pub fn command(cmd: &str, a: Vec<String>) -> Result<()> {
                     .map(|q| durations[(q * durations.len()).div_ceil(100) - 1]));
             }
             println!("{r}");
+        }
+        "review" => {
+            ensure!(a.len() == 3);
+            crate::windows::review(file(2)?, load(file(0)?)?, load(file(1)?)?)?;
         }
         "compare" => {
             let (a, x) = load(file(0)?)?;
