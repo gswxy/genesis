@@ -10,6 +10,93 @@ GENESIS is a long-running, public artificial life experiment. A single server ad
 
 > **Natural origin of life remains unverified.** A structure in these data is a physical record in the model. A verified sequence of transfers is evidence about copying. It does not on its own establish life, intelligence or consciousness.
 
+## Understand the world in three minutes
+
+Imagine a planet without life. We define how matter moves, energy is spent, and small structures form and break apart. Then we let it run and observe whether persistent, reproducing organization emerges.
+
+This is not a game or an LLM role-playing simulation. It is a public, reproducible artificial life experiment. The world advances even without visitors, while its service is running.
+
+| Question | Plain-language answer |
+| --- | --- |
+| How large is it? | 256 × 256 sites (65,536 total). The globe is a projection of a two-dimensional world. |
+| What exists initially? | Bedrock, soil, fluid, loose matter and energy; no structures or life. |
+| What is a structure? | A material assembly of 1–16 digital symbols, analogous to a simplified digital molecule, not confirmed life. |
+| What do symbols do? | Each encodes a basic operation, such as movement, sensing, writing or releasing a connection. |
+| How do structures form? | Under suitable local conditions, loose matter can randomly bind into symbols and sequences. |
+| How might evolution occur? | Some sequences may write symbols into neighboring sites. Changes may occur and may be transmitted again. |
+| Why do structures die? | Maintenance and actions cost energy. Wear eventually breaks structures into debris. |
+| Are resources unlimited? | Matter is conserved. Sunlight adds usable energy; dissipated heat removes it. |
+| How fast is time? | Nominally 30×; one real day corresponds to about 30 world days. Downtime is not simulated. |
+| What if everything dies? | No reset or founder injection. The running world continues under the same rules. |
+
+### From matter to possible life
+
+```mermaid
+flowchart TD
+ A[Nonliving matter and energy] --> B[Local random binding]
+ B --> C[Digital structures]
+ C --> D[Energy expenditure and instructions]
+ D --> E[Possible copying and mutation]
+ D --> F[Wear and decomposition]
+ E --> G[Possible inheritance and natural selection]
+ F --> A
+```
+
+This is a possible pathway, not a scripted evolutionary trajectory or an established result from the public world.
+
+### The 16 basic operations
+
+| Code | Operation | Code | Operation |
+| --- | --- | --- | --- |
+| 0 | Pass | 8 | Emit signal |
+| 1 | Write symbol forward | 9 | Sense |
+| 2 | Advance copy cursor | 10 | Conditional turn |
+| 3 | Loop control | 11 | Seal, allow dormancy |
+| 4 | Release connection | 12 | Collect matter |
+| 5 | Turn clockwise | 13 | Deposit matter |
+| 6 | Move | 14 | Shed last symbol |
+| 7 | Relay energy | 15 | Update private memory |
+
+These are engineered primitives, not evidence that life has learned these behaviors. Actions remain constrained by resources, space and costs. See the [exact rules](docs/RULES.md).
+
+### Reading the observations
+
+| Metric | Meaning |
+| --- | --- |
+| Structure count | Number of digital assemblies, not a count of living organisms. |
+| Active and dormant | Operational states, not states of consciousness. |
+| Continued transmission | Symbols are transmitted again after separation; evidence relevant to copying. |
+| Inherited change | A difference is transmitted onward; it need not be beneficial. |
+| Tick | A completed simulation step. |
+| State hash and snapshot | A digital fingerprint and saved state for independent verification. |
+
+**Scientific status:** isolated trials have shown continued transmission and persistence of changes. Life, intelligence and consciousness remain unverified in the public world. Candidate events are not scientific conclusions.
+
+### How the software fits together
+
+```mermaid
+flowchart TD
+ A[Origin archive and random seed] --> B[Rust simulation engine]
+ B --> C[Conservation checks and scientific observer]
+ C --> D[SQLite history and snapshots]
+ D --> E[Read-only API]
+ E --> F[Web observer]
+```
+
+| Location | Purpose |
+| --- | --- |
+| `src/lib.rs` | World, matter, structures and state definitions |
+| `src/dynamics.rs` | Proposed local actions |
+| `src/settlement.rs` | Actions, conflicts, resource accounting and termination |
+| `src/evidence.rs` | Copying and transmission evidence |
+| `src/persistence.rs`, `src/runtime.rs` | Saving, recovery and continuous operation |
+| `src/api.rs`, `examples/observer.html` | Read-only interface and standalone viewer |
+| `config/rules.json` | Frozen rule configuration |
+| `publication/` | Public launch plan and world identity |
+| `docs/`, `tools/` | Technical documentation, verification and testing |
+
+Visitors can [observe the world online](https://gswxy.com/genesis) without installing anything. Developers and researchers can continue to the technical and reproducibility sections below.
+
 ## Research question
 
 Digital evolution experiments can start with an existing replicator or with a substrate capable of generating one. GENESIS studies the second case. Can fragments assemble, pay for their maintenance, pass on a change after separation, or use traces of past inputs when they act? How much can geography, independent origin, common descent and measurement bias explain? [Research design](RESEARCH.md) lays out competing explanations and tests.
