@@ -236,5 +236,6 @@ Open http://127.0.0.1:19541/. Initialize only once; resume with serve state. Thi
 | [Verification](docs/VERIFICATION.md) · [Origin archive](publication/world.json) | Independent reproduction |
 | [API](docs/API.md) · [Releases](https://github.com/gswxy/genesis/releases) | Data and source |
 | [Contributing](CONTRIBUTING.md) · [Citation](CITATION.cff) · [Prior work](docs/SOURCE-REVIEW.en.md) | Research participation |
+| [Design notes (Chinese)](https://gswxy.com/1156.html) · [Live observatory](https://gswxy.com/guanshi/planet) | Fixed-point core write-up & live view |
 
 [Apache-2.0](LICENSE) · [Notices](NOTICE.md)
