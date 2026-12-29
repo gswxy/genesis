@@ -240,5 +240,6 @@ GENESIS_WORKERS=2 target/release/genesis serve state
 | [独立验证](docs/VERIFICATION.zh-CN.md) · [创世档案](publication/world.json) | 复现正式世界 |
 | [API](docs/API.zh-CN.md) · [发布版本](https://github.com/gswxy/genesis/releases) | 数据与源码 |
 | [贡献](CONTRIBUTING.zh-CN.md) · [引用](CITATION.cff) · [研究来源](docs/SOURCE-REVIEW.md) | 参与研究 |
+| [实验设计与实现记录](https://gswxy.com/1156.html) · [线上实时观测台](https://gswxy.com/guanshi/planet) | 纯整数核心说明与实时状态 |
 
 [Apache-2.0](LICENSE) · [声明](NOTICE.md)
